@@ -1,8 +1,4 @@
-/* 任务清单面板：作为 .yolo-chat-input-overlay 的子项，浮在输入框上方，可折叠。
- * 定位与层级由 .yolo-chat-input-overlay 统一负责，本组件只关心自身样式。
- * 布局：header（折叠摘要按钮+关闭按钮） → body（列表）
- * 折叠动画：grid-template-rows 0fr ↔ 1fr，无需测量高度
- */
+/* 聊天底部的待办清单，可折叠查看进度。 */
 
 .yolo-todo-panel {
   display: flex;
@@ -12,8 +8,7 @@
   background: var(--background-primary);
   font-size: var(--font-ui-small);
   overflow: hidden;
-  /* 入场动画：从输入框上沿向上"冒出来"。每次组件从 null 切到渲染都会重跑
-   * （首次出现、清空后再出现、切会话/分支等），不需要 React 端配合。 */
+  /* 面板显示时从输入框上沿向上浮入。 */
   animation: yolo-todo-panel-appear 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -69,28 +64,7 @@
   outline-offset: -2px;
 }
 
-.yolo-todo-panel button.yolo-todo-panel__icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  box-sizing: border-box;
-  appearance: none;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-s);
-  box-shadow: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  line-height: 0;
-}
-
-button.yolo-todo-panel__toggle svg,
-button.yolo-todo-panel__icon-button svg {
+button.yolo-todo-panel__toggle svg {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
@@ -174,12 +148,6 @@ button.yolo-todo-panel__icon-button svg {
 
 .yolo-todo-panel__item--cancelled .yolo-todo-panel__icon {
   color: var(--text-faint);
-}
-
-.yolo-todo-panel__index {
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
 }
 
 .yolo-todo-panel__text {

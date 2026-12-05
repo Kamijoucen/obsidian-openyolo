@@ -1,6 +1,4 @@
-/*
- @yolo-version: 1.2.1
- */
+/* @yolo-version: 1.2.2 */
 
 svg.svg-icon.yolo-orbit {
   fill: none;
@@ -10,53 +8,8 @@ svg.svg-icon.yolo-orbit {
   stroke-linejoin: round;
 }
 
-/*
- * yolo-popover surface classes —— 项目所有弹窗 / 下拉的视觉地基。
- * 改这块代码 / 写新弹窗前，请通读以下约定（历史曾两次踩坑）。
- *
- * ─────────────────────────────────────────────
- * 1. consumer 必须用抽象组件，不要自己组 Portal + Content
- * ─────────────────────────────────────────────
- * 禁止在调用方写 `DropdownMenu.Portal + DropdownMenu.Content + className=...` 的
- * 组合。统一用 src/components/common/popover/ 下的 <YoloDropdownContent> /
- * <YoloPopoverContent>，所有视觉 variant 与尺寸通过 props 显式声明。
- * 参考迁移：ModelSelect.tsx、ReasoningSelect.tsx、ChatListDropdown.tsx。
- *
- * ─────────────────────────────────────────────
- * 2. 视觉 vs 尺寸：共用 class 只管视觉表面
- * ─────────────────────────────────────────────
- * 本文件里的 .yolo-popover-surface* class 只允许定义：
- *   background / border / box-shadow / animation / overflow / z-index
- * 严禁出现：
- *   min-width / max-width / max-height / width / margin
- * 尺寸是 consumer 的责任 —— 通过 minWidth/maxWidth/maxHeight props 传入，
- * 或一次性需求自带 `yolo-popover-<purpose>` class（例如聊天历史的 -64px 对齐）。
- * 违反这条会跨组件污染（历史踩坑详见 docs/plans/parsed-wiggling-shore.md）。
- *
- * ─────────────────────────────────────────────
- * 3. 变体规则按文件归属，禁止跨文件覆盖
- * ─────────────────────────────────────────────
- *   --default 变体的样式      → src/styles/chat/popover.css
- *   --elevated 变体用于悬浮菜单和级联选择器。
- * 同一选择器跨文件出现时胜负只剩源码顺序，是最隐蔽的"屎山"来源。
- * 真正跨变体共享的样式（如 [data-state='checked']）写无前缀版本，
- * 但必须在注释里写明"有意跨变体共享"。
- *
- * ─────────────────────────────────────────────
- * 4. 慎用裸标签选择器
- * ─────────────────────────────────────────────
- * 避免 `.yolo-popover-surface ul / li / button` 这种命中所有后代标签的写法 ——
- * 等同于隐式全局副作用，未来任何弹窗内出现 ul/li 都会被牵连。要写就用 class 限定。
- *
- * ─────────────────────────────────────────────
- * 5. 新增弹窗 checklist
- * ─────────────────────────────────────────────
- *   [ ] consumer 用 <YoloDropdownContent> / <YoloPopoverContent>
- *   [ ] 显式传 minWidth / maxWidth / maxHeight，不依赖任何继承
- *   [ ] 非通用视觉需求自带 `yolo-popover-<purpose>` class，不复用别人的
- *   [ ] 新 class 一律 `yolo-` 前缀，不新增 `yolo-`
- *   [ ] 写 variant-scoped 规则时确认放在了对应变体的归属文件里
- */
+/* Picker in components/chat/selects.ts owns positioning and focus.
+ * Keep shared surface colors and borders here, and picker-specific dimensions in chat/acp.css. */
 
 .yolo-popover-surface {
   overflow: hidden;
@@ -86,32 +39,6 @@ svg.svg-icon.yolo-orbit {
   animation: yolo-popover-fade-in 130ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-/* Elevated variant — heavier shadow, blur backdrop, larger radius. */
-.yolo-popover-surface--elevated {
-  --yolo-popover-border: color-mix(
-    in srgb,
-    var(--background-modifier-border) 65%,
-    transparent
-  );
-  --yolo-popover-ring: color-mix(
-    in srgb,
-    var(--background-modifier-border) 20%,
-    transparent
-  );
-
-  z-index: 10000;
-  background: var(--background-primary);
-  border: 1px solid;
-  border-color: var(--yolo-popover-border);
-  border-radius: 12px;
-  box-shadow:
-    0 0 0 3px var(--yolo-popover-ring),
-    0 12px 32px -8px rgba(0, 0, 0, 0.2),
-    0 4px 12px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(16px);
-  animation: yolo-popover-elevated-fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
 @keyframes yolo-popover-fade-in {
   0% {
     opacity: 0;
@@ -123,18 +50,7 @@ svg.svg-icon.yolo-orbit {
   }
 }
 
-@keyframes yolo-popover-elevated-fade-in {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Chat input: outer wrapper to anchor settings button at top-right */
+/* Position slash-command suggestions above the composer. */
 .yolo-chat-input-wrapper {
   position: relative;
   width: 100%;
@@ -148,220 +64,18 @@ svg.svg-icon.yolo-orbit {
   min-height: 0;
 }
 
-body.is-translucent
-  .workspace-leaf-content[data-type='yolo-chat-view']
-  > .view-content {
-  background-color: var(--background-primary);
-}
-
-body.is-mobile
-  .workspace-leaf-content[data-type='yolo-chat-view']
-  > .view-content.yolo-chat-view-content--keyboard-managed {
-  padding-bottom: 0;
-}
-
-body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
-  height: var(--yolo-chat-mobile-viewport-height, 100%);
-}
-
 .yolo-chat-container--sidebar {
   --yolo-chat-sidebar-inline-padding: calc(var(--size-4-6) / 2);
-}
-
-.yolo-chat-container--centered {
-  --yolo-chat-content-max-width: min(720px, calc(100% - var(--size-4-6)));
-  --yolo-chat-typeahead-max-width: 400px;
-  --yolo-chat-host-inline-padding: var(--size-4-3);
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state {
-  display: grid;
-  grid-template-rows: auto minmax(0, 3fr) auto minmax(0, 5fr);
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state
-  > .yolo-chat-header {
-  grid-row: 1;
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state
-  > .yolo-chat-conversation-surface {
-  grid-row: 2;
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state
-  > .yolo-chat-footer {
-  grid-row: 3;
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state::after {
-  content: '';
-  grid-row: 5;
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state
-  .yolo-chat-empty-state-overlay {
-  align-items: flex-end;
-  padding-bottom: calc(var(--size-4-6) + var(--size-2-2));
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state
-  .yolo-chat-empty-state {
-  width: min(720px, calc(100% - var(--size-4-4)));
-  padding: 0;
-  background: transparent;
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state
-  .yolo-chat-empty-state-icon,
-.yolo-chat-container--centered.yolo-chat-container--empty-state
-  .yolo-chat-empty-state-description {
-  display: none;
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state
-  .yolo-chat-empty-state-title {
-  margin: 0;
-  font-size: clamp(22px, 2.4vw, 32px);
-  font-weight: var(--font-normal);
-  line-height: 1.25;
-  color: var(--text-normal);
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state.yolo-chat-container--mobile-keyboard-managed {
-  display: flex;
-}
-
-.yolo-chat-container--centered.yolo-chat-container--empty-state.yolo-chat-container--mobile-keyboard-managed::after {
-  content: none;
-}
-
-.yolo-chat-container--sidebar > .yolo-chat-footer,
-.yolo-chat-container--sidebar > .yolo-chat-user-input-files,
-.yolo-chat-container--sidebar > .yolo-chat-input-wrapper {
-  box-sizing: border-box;
-  padding-inline: var(--yolo-chat-sidebar-inline-padding);
 }
 
 .yolo-chat-container--sidebar .yolo-chat-messages .yolo-chat-timeline-row {
   margin-inline: var(--yolo-chat-sidebar-inline-padding);
 }
 
-.yolo-chat-container--sidebar > .yolo-chat-messages {
-  margin-inline-end: calc(var(--yolo-chat-sidebar-inline-padding) * -1);
-}
-
-.yolo-chat-container--sidebar > .yolo-chat-conversation-surface {
-  margin-inline-end: calc(var(--yolo-chat-sidebar-inline-padding) * -1);
-}
-
-.yolo-chat-container--centered > .yolo-chat-footer,
-.yolo-chat-container--centered > .yolo-chat-user-input-files,
-.yolo-chat-container--centered > .yolo-chat-input-wrapper {
-  width: min(100%, var(--yolo-chat-content-max-width));
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.yolo-chat-container--centered .yolo-chat-messages .yolo-chat-timeline-row {
-  width: min(100%, var(--yolo-chat-content-max-width));
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.yolo-chat-container--centered > .yolo-chat-messages {
-  margin-inline: calc(var(--yolo-chat-host-inline-padding) * -1);
-}
-
-.yolo-chat-container--centered > .yolo-chat-conversation-surface {
-  margin-inline: calc(var(--yolo-chat-host-inline-padding) * -1);
-}
-
-.yolo-chat-container--workspace-wide-header {
-  --yolo-chat-workspace-header-top: var(--size-2-2);
-  --yolo-chat-workspace-header-side: var(--size-4-3);
-  --yolo-chat-workspace-header-gap: var(--size-4-4);
-  --yolo-chat-workspace-header-height: 0px;
-}
-
-.yolo-chat-container--workspace-wide-header > .yolo-chat-header--workspace {
-  position: absolute;
-  top: var(--yolo-chat-workspace-header-top);
-  left: var(--yolo-chat-workspace-header-side);
-  right: var(--yolo-chat-workspace-header-side);
-  margin-bottom: 0;
-  padding: 0;
-  border-bottom: none;
-  background: transparent;
-  pointer-events: none;
-}
-
-.yolo-chat-container--workspace-wide-header
-  > .yolo-chat-header--workspace
-  .yolo-chat-header-right {
-  pointer-events: auto;
-}
-
-.yolo-chat-container--workspace-wide-header
-  > .yolo-chat-header--workspace
-  .yolo-chat-header-right {
-  background: color-mix(in srgb, var(--background-primary) 92%, transparent);
-  border: 1px solid
-    color-mix(in srgb, var(--background-modifier-border) 82%, transparent);
-  box-shadow:
-    0 10px 28px
-      color-mix(in srgb, var(--background-modifier-box-shadow) 10%, transparent),
-    0 1px 0 color-mix(in srgb, white 10%, transparent) inset;
-  backdrop-filter: blur(12px);
-}
-
-.yolo-chat-container--workspace-wide-header
-  > .yolo-chat-header--workspace
-  .yolo-chat-header-right {
-  padding: 6px 10px;
-  border-radius: 999px;
-}
-
-.yolo-chat-container--workspace-wide-header
-  > .yolo-chat-header--workspace
-  .yolo-chat-header-buttons {
-  padding-left: var(--size-2-1);
-  margin-left: var(--size-2-1);
-  border-left: 1px solid
-    color-mix(in srgb, var(--background-modifier-border) 72%, transparent);
-}
-
-.yolo-chat-container--workspace-wide-header > .yolo-chat-messages {
-  padding-top: calc(
-    var(--yolo-chat-workspace-header-top) +
-      var(--yolo-chat-workspace-header-height) +
-      var(--yolo-chat-workspace-header-gap)
-  );
-}
-
-.yolo-chat-container--workspace-wide-header > .yolo-chat-messages,
-.yolo-chat-container--workspace-wide-header > .yolo-chat-footer,
-.yolo-chat-container--workspace-wide-header > .yolo-chat-user-input-files,
-.yolo-chat-container--workspace-wide-header > .yolo-chat-input-wrapper {
-  position: relative;
-  z-index: 1;
-}
-
 .yolo-chat-footer {
   position: relative;
   /* 工具栏与 Obsidian 面板底栏（词数/字符数等）之间留一点呼吸感 */
   padding-bottom: 4px;
-}
-
-@keyframes yolo-simple-select-pop {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .yolo-chat-messages {
@@ -393,15 +107,6 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
     gap: var(--size-2-3);
   }
 
-/* Bottom spacer reserving scroll space for the input overlay (todo panel /
-   * queued bubbles). Must keep its inline `height` regardless of flex
-   * pressure — without flex-shrink:0, an over-full message list would
-   * collapse the spacer back to 0 and re-introduce the occlusion bug. */
-
-.yolo-chat-messages  > .yolo-chat-timeline-content > .yolo-chat-timeline-bottom-spacer {
-    flex: 0 0 auto;
-  }
-
 .yolo-chat-messages .yolo-chat-messages-user {
     position: relative;
     display: flex;
@@ -415,78 +120,11 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
     flex-direction: column;
   }
 
-.yolo-chat-messages .yolo-assistant-tool-message-group {
-    padding-bottom: var(--size-4-2);
-    display: flex;
-    flex-direction: column;
-    gap: var(--size-4-1);
-  }
-
 .yolo-chat-timeline-row {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   min-height: 0;
-}
-
-@keyframes yolo-message-navigator-preview-enter {
-  from {
-    opacity: 0;
-    transform: translate(-4px, -50%);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate(0, -50%);
-  }
-}
-
-@keyframes yolo-chat-compaction-divider-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes yolo-chat-compaction-pending-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes yolo-chat-compaction-divider-line-enter {
-  from {
-    opacity: 0.4;
-    transform: scaleX(0.92);
-  }
-
-  to {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes yolo-chat-empty-icon-in {
-  from {
-    opacity: 0;
-    transform: translateY(3px) scale(0.88);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 .yolo-chat-user-input-container {
@@ -502,8 +140,6 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
   font-size: var(--font-ui-small);
   border-radius: var(--radius-s);
   outline: none;
-  --yolo-mention-max-width: 240px;
-  --yolo-mention-badge-max-width: 180px;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -515,121 +151,12 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
     transition: box-shadow 0.15s ease-in-out;
   }
 
-.yolo-chat-user-input-container[data-file-drag-active='true'] {
-  background: color-mix(
-    in srgb,
-    var(--interactive-accent) 11%,
-    var(--background-modifier-form-field)
-  );
-  border-color: color-mix(in srgb, var(--interactive-accent) 72%, transparent);
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--interactive-accent) 28%, transparent),
-    0 10px 28px color-mix(in srgb, var(--interactive-accent) 12%, transparent);
-}
-
-.yolo-chat-user-input-container[data-file-drag-active='true']::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--interactive-accent) 7%, transparent);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.yolo-chat-user-input-container[data-file-drag-active='true']::after {
-  content: '';
-  position: absolute;
-  inset: calc(var(--size-2-3) - 1px);
-  border: 1px dashed
-    color-mix(in srgb, var(--interactive-accent) 72%, transparent);
-  border-radius: calc(var(--radius-s) - 1px);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.yolo-chat-user-input-container[data-file-drag-active='true']
-  .yolo-chat-user-input-editor,
-.yolo-chat-user-input-container[data-file-drag-active='true']
-  .yolo-chat-user-input-send-row,
-.yolo-chat-user-input-container[data-file-drag-active='true']
-  .yolo-chat-user-input-controls {
-  position: relative;
-  z-index: 2;
-}
-
-.yolo-chat-user-input-container[data-file-drag-active='true']
-  .yolo-chat-user-input-placeholder {
-  visibility: hidden;
-  opacity: 0;
-}
-
-.yolo-chat-user-input-drop-hint {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--size-2-3);
-  max-width: min(80%, 240px);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--interactive-accent);
-  box-shadow: none;
-  font-size: var(--font-ui-large);
-  font-weight: var(--font-semibold);
-  line-height: 1;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-}
-
-.yolo-chat-user-input-drop-hint svg {
-  flex: 0 0 auto;
-}
-
-.yolo-chat-user-input-container[data-file-drag-active='true']
-  .yolo-chat-user-input-upload-button,
-.yolo-chat-user-input-container[data-file-drag-active='true']
-  button.yolo-chat-user-input-submit-button-circle {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.yolo-chat-user-input-container[data-resizable='true'] .yolo-obsidian-textarea,
-.yolo-chat-user-input-container[data-resizable='true'] .yolo-content-editable {
-  min-height: var(--yolo-chat-user-input-height, 80px);
-  max-height: var(--yolo-chat-user-input-height, 80px);
-  height: var(--yolo-chat-user-input-height, 80px);
-}
-
-.yolo-chat-user-input-container[data-resizable='true'] {
-  cursor: text;
-}
-
-.yolo-chat-user-input-container[data-resize-hotspot-active='true'] {
-  cursor: ns-resize;
-}
-
 .yolo-chat-user-input-wrapper {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--size-2-2);
   width: 100%;
-}
-
-.yolo-chat-user-input-resize-hitbox {
-  position: absolute;
-  top: -6px;
-  left: 0;
-  right: 44px;
-  height: 12px;
-  cursor: ns-resize;
-  z-index: 2;
 }
 
 .yolo-chat-user-input-wrapper--compact {
@@ -681,50 +208,12 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
   box-shadow: none;
 }
 
-.yolo-chat-user-input-wrapper--compact .yolo-chat-user-input-files {
-  padding-bottom: 0;
-  gap: var(--size-2-2);
-}
-
-/* Only add bottom margin if there are mentionables */
-.yolo-chat-user-input-wrapper--compact .yolo-chat-user-input-files:not(:empty) {
-  margin-bottom: var(--size-2-2);
-}
-
 .yolo-chat-user-input-wrapper--compact .yolo-chat-user-input-editor {
   line-height: var(--line-height-normal);
   pointer-events: none;
   min-height: unset;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.yolo-chat-user-input-wrapper--compact .yolo-obsidian-textarea,
-.yolo-chat-user-input-wrapper--compact .yolo-content-editable {
-  min-height: unset;
-  max-height: none;
-  height: auto;
-  padding: 0;
-  overflow: visible;
-  background: transparent;
-}
-
-.yolo-chat-user-input-wrapper--compact
-  .yolo-lexical-content-editable-paragraph {
-  margin: 0;
-  line-height: var(--line-height-normal);
-}
-
-.yolo-chat-user-input-wrapper--compact .yolo-chat-user-input-placeholder {
-  color: var(--text-muted);
-  opacity: 0.7;
-  font-size: var(--font-ui-smaller);
-  position: static;
-  padding: 0;
-}
-
-.yolo-user-message-card .yolo-chat-user-input-container {
-  width: fit-content;
 }
 
 .yolo-chat-user-input-files {
@@ -739,33 +228,6 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
 .yolo-chat-user-input-editor {
   position: relative;
 }
-
-.yolo-chat-user-input-placeholder {
-  position: absolute;
-  left: var(--size-2-1);
-  right: var(--size-2-1);
-  top: calc(var(--size-2-1) + 1.4px);
-  color: color-mix(in srgb, var(--text-muted) 78%, transparent);
-  pointer-events: none;
-  font-size: var(--font-ui-small);
-}
-
-.yolo-chat-user-input-placeholder .yolo-placeholder-trigger {
-    pointer-events: auto;
-    display: inline-block;
-    min-width: 1.4em;
-    text-align: center;
-    padding: 0 3px;
-    border-radius: 3px;
-    background-color: var(--tag-background);
-    color: var(--tag-color);
-    cursor: pointer;
-    transition: opacity 80ms ease;
-  }
-
-:is(.yolo-chat-user-input-placeholder .yolo-placeholder-trigger):hover {
-      opacity: 0.75;
-    }
 
 .yolo-chat-user-input-send-row {
   display: flex;
@@ -786,50 +248,6 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
   flex: 0 0 auto;
   /* 让占用环到发送按钮的距离 = 发送按钮到输入框右边内边距 */
   gap: calc(var(--size-2-3) + 1px);
-}
-
-.yolo-chat-user-input-controls {
-  display: flex;
-  flex-direction: row;
-  gap: var(--size-4-1);
-  align-items: center;
-  flex-wrap: nowrap;
-  /* 用 min-height 而非固定 height：发送圆按钮（24px）比该尺寸大时
-   * 行会自然撑高，避免按钮底边伸出行外、与容器底 padding 视觉不对称 */
-  min-height: var(--size-4-4);
-}
-
-.yolo-chat-user-input-controls__left {
-  display: flex;
-  align-items: center;
-  gap: var(--size-4-3);
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.yolo-chat-user-input-controls__right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: calc(var(--size-2-3) + 1px);
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.yolo-chat-user-input-controls__left .yolo-chat-input-model-select {
-  max-width: 160px;
-  min-width: 0;
-  flex-shrink: 1;
-}
-
-.yolo-chat-user-input-controls__left .yolo-reasoning-select {
-  min-width: 72px;
-  flex: 0 1 auto;
-}
-
-.yolo-chat-user-input-controls__left .yolo-chat-input-model-select__model-name {
-  max-width: 120px;
 }
 
 .yolo-chat-user-input-toolbar {
@@ -866,11 +284,6 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
   max-width: 260px;
   min-width: 0;
   flex-shrink: 1;
-}
-
-.yolo-chat-user-input-toolbar__right .yolo-reasoning-select {
-  min-width: 72px;
-  flex: 0 1 auto;
 }
 
 .yolo-chat-user-input-toolbar__right .yolo-chat-input-model-select__model-name {
@@ -915,7 +328,6 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
   color: var(--text-normal);
 }
 
-.yolo-chat-user-input-controls .yolo-chat-user-input-submit-button,
 .yolo-chat-user-input-toolbar .yolo-chat-user-input-submit-button,
 .yolo-chat-user-input-send-row .yolo-chat-user-input-submit-button {
   display: flex;
@@ -932,18 +344,10 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
   transition: all 0.1s ease-in-out;
 }
 
-:is(.yolo-chat-user-input-controls .yolo-chat-user-input-submit-button,.yolo-chat-user-input-toolbar .yolo-chat-user-input-submit-button,.yolo-chat-user-input-send-row .yolo-chat-user-input-submit-button):hover {
+:is(.yolo-chat-user-input-toolbar .yolo-chat-user-input-submit-button,.yolo-chat-user-input-send-row .yolo-chat-user-input-submit-button):hover {
     color: var(--text-normal);
   }
 
-:is(.yolo-chat-user-input-controls .yolo-chat-user-input-submit-button,.yolo-chat-user-input-toolbar .yolo-chat-user-input-submit-button,.yolo-chat-user-input-send-row .yolo-chat-user-input-submit-button) .yolo-chat-user-input-submit-button-icons {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-shrink: 0;
-  }
-
-.yolo-chat-user-input-controls__left .yolo-chat-user-input-upload-button,
 .yolo-chat-user-input-send-row .yolo-chat-user-input-upload-button {
   width: var(--size-4-5);
   height: var(--size-4-5);
@@ -955,7 +359,7 @@ body.is-mobile .yolo-chat-container--mobile-keyboard-managed {
   color: var(--text-muted);
 }
 
-:is(.yolo-chat-user-input-controls__left .yolo-chat-user-input-upload-button,.yolo-chat-user-input-send-row .yolo-chat-user-input-upload-button):hover {
+:is(.yolo-chat-user-input-send-row .yolo-chat-user-input-upload-button):hover {
     color: var(--text-normal);
     background: var(--background-modifier-hover);
   }
@@ -1025,7 +429,6 @@ button.yolo-chat-user-input-submit-button-circle:disabled {
 }
 
 /* 生成中：方块图标比箭头略小一点（实心方块视觉重，需要瘦身） */
-button.yolo-chat-user-input-submit-button-circle.is-generating svg,
 button.yolo-chat-user-input-submit-button-circle.is-stop svg {
   width: 10px;
   height: 10px;
@@ -1047,20 +450,6 @@ button.yolo-chat-user-input-submit-button-circle.is-stop:hover:not(:disabled) {
   gap: var(--size-4-1);
 }
 
-.yolo-popover-surface--default
-  .yolo-model-select-list
-  > .yolo-chat-mode-select-item {
-  justify-content: flex-start;
-  align-items: flex-start;
-}
-
-.yolo-chat-mode-select-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 6px 10px 6px 12px;
-}
-
 .yolo-chat-mode-select-item__icon {
   display: flex;
   align-items: center;
@@ -1077,137 +466,9 @@ button.yolo-chat-user-input-submit-button-circle.is-stop:hover:not(:disabled) {
   height: 16px;
 }
 
-.yolo-chat-mode-select-item__content {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-}
-
-.yolo-chat-mode-select-item__label {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
-  color: var(--text-normal);
-}
-
-.yolo-chat-mode-select-item__desc {
-  font-size: 11px;
-  color: var(--text-muted);
-  line-height: 1.3;
-}
-
-.yolo-chat-mode-select-item[data-state='checked']
-  .yolo-chat-mode-select-item__icon,
-.yolo-chat-mode-agent-card[data-state='checked']
-  .yolo-chat-mode-select-item__icon,
-.yolo-chat-mode-select-item[data-highlighted]
-  .yolo-chat-mode-select-item__icon {
-  color: var(--text-normal);
-}
-
-/* Self-drawn dropdown rows: Ask remains a plain button; Agent hosts the YOLO
- * switch while the outer row keeps the same popover-item sizing as before.
- * 背景/边框/投影的重置由 acp.css 的
- * `.yolo-popover-surface button.yolo-chat-mode-select-item` 统一负责。 */
-button.yolo-chat-mode-select-item {
-  width: 100%;
-  height: auto;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.yolo-popover-surface button.yolo-chat-mode-select-item:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--interactive-accent);
-  border-radius: var(--radius-s);
-}
-
-.yolo-popover-surface button.yolo-chat-mode-select-item:hover,
-.yolo-popover-surface button.yolo-chat-mode-select-item[data-highlighted] {
-  background: color-mix(
-    in srgb,
-    var(--background-modifier-hover) 90%,
-    transparent
-  );
-}
-
-.yolo-popover-surface button.yolo-chat-mode-select-item[data-state='checked'],
-.yolo-popover-surface
-  button.yolo-chat-mode-select-item[data-state='checked']:hover,
-.yolo-popover-surface
-  button.yolo-chat-mode-select-item[data-state='checked'][data-highlighted] {
-  background: color-mix(
-    in srgb,
-    var(--background-modifier-hover) 45%,
-    transparent
-  );
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--background-modifier-border) 60%, transparent);
-}
-
-.yolo-reasoning-select .yolo-chat-input-model-select__label {
-  flex: 0 1 auto;
-  text-align: center;
-}
-
-@media (max-width: 520px) {
-  .yolo-chat-user-input-controls__left .yolo-reasoning-select,
-  .yolo-chat-user-input-toolbar__right .yolo-reasoning-select {
-    flex-basis: auto;
-  }
-}
-
-@keyframes yolo-reasoning-current-slide-up {
-  0% {
-    opacity: 0;
-    filter: blur(2px);
-    transform: translateY(7px);
-  }
-  55% {
-    opacity: 1;
-    filter: blur(0.5px);
-  }
-  100% {
-    opacity: 1;
-    filter: blur(0);
-    transform: translateY(0);
-  }
-}
-
-@keyframes yolo-reasoning-current-slide-down {
-  0% {
-    opacity: 0;
-    filter: blur(2px);
-    transform: translateY(-7px);
-  }
-  55% {
-    opacity: 1;
-    filter: blur(0.5px);
-  }
-  100% {
-    opacity: 1;
-    filter: blur(0);
-    transform: translateY(0);
-  }
-}
-
-.yolo-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.yolo-chat-input-model-select[aria-expanded='true']
+  .yolo-chat-input-model-select__icon {
+  transform: rotate(180deg);
 }
 
 .yolo-toolcall-container {
@@ -1217,10 +478,6 @@ button.yolo-chat-mode-select-item {
   background: transparent;
   border: none;
   border-radius: 0;
-}
-
-.yolo-toolcall-border-top {
-  border-top: none;
 }
 
 .yolo-toolcall {
@@ -1318,8 +575,7 @@ button.yolo-chat-mode-select-item {
   line-height: 1.35;
 }
 
-.yolo-toolcall-header-title,
-.yolo-toolcall-header-separator {
+.yolo-toolcall-header-title {
   flex: 0 0 auto;
   white-space: nowrap;
 }
@@ -1331,37 +587,6 @@ button.yolo-chat-mode-select-item {
   text-overflow: ellipsis;
   color: var(--text-normal);
   font-weight: var(--font-normal);
-}
-
-.yolo-toolcall-header-summary {
-  min-width: 0;
-  flex: 0 1 auto;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text-muted);
-}
-
-.yolo-toolcall-header-summary-command {
-  color: var(--text-faint);
-}
-
-.yolo-toolcall-header-edit-deltas {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  margin-left: 6px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.yolo-toolcall-header-edit-added {
-  color: var(--text-success);
-}
-
-.yolo-toolcall-header-edit-removed {
-  color: var(--text-error);
 }
 
 .yolo-toolcall-content {
@@ -1377,46 +602,6 @@ button.yolo-chat-mode-select-item {
   margin-left: var(--yolo-toolcall-rail-x);
   border-left: 1px solid
     color-mix(in srgb, var(--background-modifier-border) 85%, transparent);
-}
-
-.yolo-toolcall-content-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--size-2-3);
-}
-
-.yolo-toolcall-compaction-pending {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 var(--size-2-3) 0 var(--yolo-toolcall-rail-x);
-  color: var(--text-faint);
-  font-size: var(--font-ui-smaller);
-  line-height: 1.4;
-  opacity: 1;
-  transform: translateY(0);
-  transition:
-    opacity 180ms ease,
-    transform 180ms ease;
-}
-
-.yolo-toolcall-compaction-pending--exiting {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-
-.yolo-toolcall-compaction-pending-icon {
-  animation: yolo-toolcall-spin 1s linear infinite;
-}
-
-@keyframes yolo-toolcall-spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .yolo-toolcall-status-dot {
@@ -1440,85 +625,6 @@ button.yolo-chat-mode-select-item {
 
 .yolo-toolcall-status-success-check {
   stroke-width: 2.3;
-}
-
-.yolo-toolcall-footer {
-  display: flex;
-  justify-content: end;
-  align-items: center;
-  padding: var(--size-4-1);
-}
-
-.yolo-toolcall-footer-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--size-4-1);
-}
-
-.yolo-toolcall-footer-actions button {
-  background-color: var(--background-primary-alt);
-  border: 1px solid var(--background-modifier-border);
-  box-shadow: none;
-}
-
-.yolo-toolcall-footer-actions button:hover {
-  background-color: var(--background-modifier-hover);
-  border: 1px solid var(--background-modifier-border-hover);
-  box-shadow: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yolo-toolcall-compaction-pending {
-    transition: none;
-  }
-}
-
-@keyframes yolo-thinking-icon-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes yolo-thinking-text-shimmer {
-  0% {
-    background-position: 200% center;
-  }
-  100% {
-    background-position: -200% center;
-  }
-}
-
-@keyframes yolo-dot-loader-pulse {
-  0%,
-  80%,
-  100% {
-    transform: scale(0.6);
-    opacity: 0.25;
-  }
-  40% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.yolo-user-message-card:hover ~ .yolo-user-message-actions,
-.yolo-user-message-actions:hover,
-.yolo-chat-messages-user:focus-within .yolo-user-message-actions {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
 }
 
 /*
@@ -1785,18 +891,6 @@ button.yolo-chat-mode-select-item {
   overflow-wrap: anywhere;
 }
 
-.yolo-popover-surface ul {
-  padding: 0;
-  list-style: none;
-  margin: 0;
-  max-height: 200px;
-  overflow-y: scroll;
-}
-
-.yolo-popover-surface ul {
-  padding: var(--size-4-1) 0;
-}
-
 /* Shared across ModelSelect variants: let the scroll region shrink with the
    viewport-clamped popover instead of being clipped by the outer surface. */
 .yolo-model-select-popover {
@@ -1806,34 +900,6 @@ button.yolo-chat-mode-select-item {
 
 .yolo-model-select-popover > .yolo-model-select-list {
   min-height: 0;
-}
-
-/* Default 变体下的 group-label / separator / list / item 样式。 */
-.yolo-popover-surface--default .yolo-popover-group-label {
-  display: block;
-  margin: 0;
-  padding: 10px 14px 6px 12px;
-  color: color-mix(in srgb, var(--text-muted) 75%, transparent);
-  font-size: 10px;
-  font-weight: var(--font-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  user-select: none;
-  text-align: left;
-  opacity: 0.8;
-}
-
-.yolo-popover-surface--default .yolo-popover-group-separator {
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent 4px,
-    color-mix(in srgb, var(--background-modifier-border) 50%, transparent) 16px,
-    color-mix(in srgb, var(--background-modifier-border) 50%, transparent)
-      calc(100% - 16px),
-    transparent calc(100% - 4px)
-  );
-  margin: 6px 0;
 }
 
 .yolo-popover-surface--default .yolo-model-select-list {
@@ -1898,10 +964,7 @@ button.yolo-chat-mode-select-item {
   > .yolo-popover-item:hover,
 .yolo-popover-surface--default
   .yolo-model-select-list
-  > .yolo-popover-item:focus-visible,
-.yolo-popover-surface--default
-  .yolo-model-select-list
-  > .yolo-popover-item[data-highlighted] {
+  > .yolo-popover-item:focus-visible {
   background: color-mix(
     in srgb,
     var(--background-modifier-hover) 90%,
@@ -1972,240 +1035,8 @@ button.yolo-chat-mode-select-item {
   opacity: 1;
 }
 
-.yolo-popover-surface ul li {
-  margin: 0;
-  min-width: 180px;
-  font-size: var(--font-ui-smaller);
-  outline: none;
-  cursor: pointer;
-  border-radius: 0;
-  text-align: left;
-  justify-content: flex-start;
-}
-
-.yolo-popover-surface ul li.selected {
-  background: var(--background-modifier-hover);
-}
-
-.yolo-popover-surface li {
-  z-index: 1000;
-  max-height: 300px;
-  overflow-y: auto;
-  background-color: var(--background-primary);
-  border: 0;
-  margin: 0 8px 0 8px;
-  padding: var(--size-2-3) var(--size-4-2);
-  color: var(--text-normal);
-  cursor: pointer;
-  line-height: var(--line-height-tight);
-  font-size: var(--font-ui-smaller);
-  display: flex;
-  align-content: center;
-  flex-direction: row;
-  flex-shrink: 0;
-  border-radius: 8px;
-  min-height: 20px;
-  align-items: start;
-  gap: var(--size-4-1);
-}
-
-.yolo-popover-surface li.active {
-  display: flex;
-  width: 20px;
-  height: 20px;
-  background-size: contain;
-}
-
-.yolo-popover-surface li:hover {
-  background-color: var(--background-modifier-hover);
-}
-
-.yolo-popover-surface li:hover {
-  background-color: var(--background-modifier-hover);
-  cursor: pointer;
-}
-
-.yolo-popover-surface li .yolo-chat-list-dropdown-item-icon,
-.yolo-popover-surface li .yolo-chat-list-pin-button {
-  visibility: visible;
-  opacity: 0;
-  transform: translateX(5px) scale(0.96);
-  pointer-events: none;
-  transition:
-    opacity 140ms ease,
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 120ms ease,
-    background-color 120ms ease;
-}
-
-.yolo-popover-surface
-  li:is(:hover, :focus-within)
-  .yolo-chat-list-dropdown-item-icon,
-.yolo-popover-surface li:is(:hover, :focus-within) .yolo-chat-list-pin-button {
-  opacity: 1;
-  transform: translateX(0) scale(1);
-  pointer-events: auto;
-}
-
-.yolo-popover-surface li .yolo-chat-list-dropdown-item-icon:hover {
-  background-color: var(--background-modifier-hover);
-  border-radius: var(--radius-s);
-}
-
-.yolo-chat-list-dropdown-content > .yolo-model-select-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 0;
-}
-
-@keyframes yolo-chat-list-title-shimmer {
-  from {
-    background-position: 220% 50%;
-  }
-  to {
-    background-position: -20% 50%;
-  }
-}
-
-@keyframes yolo-chat-list-run-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes yolo-chat-list-dropdown-fade-in {
-  0% {
-    opacity: 0;
-    transform: translateY(7px) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes yolo-chat-list-dropdown-fade-out {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(5px) scale(0.98);
-  }
-}
-
-.yolo-popover-surface li .yolo-chat-list-pin-button.is-pinned {
-  color: var(--text-normal);
-  opacity: 1;
-  transform: translateX(0) scale(1);
-  pointer-events: auto;
-}
-
-.yolo-popover-surface li .yolo-chat-list-pin-button.is-pinned svg {
-  fill: currentColor;
-}
-
-@keyframes yolo-plan-streaming-preview-pulse {
-  0% {
-    opacity: 0.35;
-  }
-
-  50% {
-    opacity: 0.68;
-  }
-
-  100% {
-    opacity: 0.35;
-  }
-}
-
-@keyframes yolo-plan-streaming-preview-exit {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
-  }
-
-  to {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.985);
-    filter: blur(1px);
-  }
-}
-
-@keyframes yolo-plan-streaming-preview-body-collapse {
-  from {
-    opacity: 0.7;
-    transform: scaleY(1);
-  }
-
-  to {
-    opacity: 0;
-    transform: scaleY(0.72);
-  }
-}
-
-@keyframes yolo-plan-preview-content-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.992);
-    background: color-mix(
-      in srgb,
-      var(--background-secondary) 88%,
-      transparent
-    );
-    box-shadow: 0 18px 30px -24px
-      color-mix(in srgb, var(--background-modifier-box-shadow) 90%, transparent);
-  }
-
-  55% {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    background: transparent;
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-@keyframes yolo-inline-review-resolve-in {
-  from {
-    opacity: 0.74;
-    transform: translateY(2px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-:is(#yolo-apply-view, .yolo-apply-view-root)
-  .yolo-apply-markdown.markdown-rendered {
-  --render-scale: 1;
-  color: var(--text-normal);
-  font-family: var(--font-text, var(--font-interface));
-  font-size: var(--font-text-size, 1rem);
-  line-height: var(--line-height-normal);
-  pointer-events: auto;
-}
-
 .yolo-spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  animation: yolo-setup-spin 1s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2244,106 +1075,7 @@ button.yolo-chat-input-model-select .yolo-chat-input-model-select__icon {
     justify-content: center;
   }
 
-/* 上下文占用分解 popover ——purpose 类，仅承担尺寸 / 内容布局。
-   宽度跟随 anchor（即 .yolo-chat-user-input-container）；
-   背景 / 阴影沿用 --default 变体（见 popover/surface.css）。 */
-.yolo-popover-surface.yolo-context-breakdown-popover {
-  /* Keep the surface border for definition; drop only the shadow so the card
-   * sits flush above the input without a floating drop-shadow. */
-  box-shadow: none;
-  /* Width tracks the popper anchor element (the input-container, supplied via
-   * Popover.Anchor virtualRef in ContextUsagePopover). The Radix var is
-   * `--radix-popper-anchor-width` (note: popper, not popover) — popover-level
-   * vars only expose trigger width, which here is the tiny ring. */
-  width: var(--radix-popper-anchor-width);
-  /* Do NOT set `max-height` + `overflow: auto` here. The popover is anchored
-   * to the input container (auto-growing Lexical editor), and Radix Popper
-   * observes both anchor and content via ResizeObserver. A scrollbar that
-   * toggles on/off at the height threshold flips content width, which feeds
-   * back into the anchor-width binding above and causes a runaway
-   * "ResizeObserver loop completed with undelivered notifications" storm
-   * (thousands/sec). Content is small enough (6 rows + bar + header) that no
-   * cap is needed. */
-  overflow: visible;
-  padding: 10px 14px 6px;
-}
-
-/* Prefix with `.yolo-popover-surface` so specificity (0,2,0 / 0,2,1) beats the
- * generic interactive-list rules earlier in this file (.yolo-popover-surface
- * ul / .yolo-popover-surface ul li, specificity 0,1,1 / 0,1,2 — classes
- * outweigh element selectors). Without this, the breakdown list inherits
- * cursor: pointer, hover background, scrollbar, border-radius and per-item
- * background from the dropdown-flavoured popover rules. */
-.yolo-popover-surface .yolo-context-breakdown__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  max-height: none;
-  overflow: visible;
-}
-
-.yolo-popover-surface .yolo-context-breakdown__list-item {
-  display: grid;
-  grid-template-columns: 10px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  height: 22px;
-  min-height: 22px;
-  /* Reset the dropdown-list-item `min-width: 180px` so a narrow input box
-   * doesn't force the popover to widen past its anchor. */
-  min-width: 0;
-  padding: 0 2px;
-  margin: 0;
-  font-size: var(--font-ui-smaller);
-  color: var(--text-normal);
-  background: transparent;
-  background-color: transparent;
-  border: 0;
-  border-radius: 0;
-  cursor: default;
-  overflow: visible;
-}
-
-.yolo-popover-surface .yolo-context-breakdown__list-item {
-  /* Soft transition for the hover background highlight (Cursor-style). */
-  border-radius: 4px;
-  transition: background-color 0.15s ease;
-}
-
-.yolo-popover-surface .yolo-context-breakdown__list-item:hover {
-  /* Cursor-style row tint — just enough to mark which bucket the bar's
-   * highlighted segment corresponds to. */
-  background: color-mix(
-    in srgb,
-    var(--background-modifier-hover) 70%,
-    transparent
-  );
-  background-color: color-mix(
-    in srgb,
-    var(--background-modifier-hover) 70%,
-    transparent
-  );
-  cursor: default;
-}
-
-@keyframes yolo-context-breakdown-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-
-/* 任务清单面板：作为 .yolo-chat-input-overlay 的子项，浮在输入框上方，可折叠。
- * 定位与层级由 .yolo-chat-input-overlay 统一负责，本组件只关心自身样式。
- * 布局：header（折叠摘要按钮+关闭按钮） → body（列表）
- * 折叠动画：grid-template-rows 0fr ↔ 1fr，无需测量高度
- */
+/* 聊天底部的待办清单，可折叠查看进度。 */
 
 .yolo-todo-panel {
   display: flex;
@@ -2353,8 +1085,7 @@ button.yolo-chat-input-model-select .yolo-chat-input-model-select__icon {
   background: var(--background-primary);
   font-size: var(--font-ui-small);
   overflow: hidden;
-  /* 入场动画：从输入框上沿向上"冒出来"。每次组件从 null 切到渲染都会重跑
-   * （首次出现、清空后再出现、切会话/分支等），不需要 React 端配合。 */
+  /* 面板显示时从输入框上沿向上浮入。 */
   animation: yolo-todo-panel-appear 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -2410,28 +1141,7 @@ button.yolo-chat-input-model-select .yolo-chat-input-model-select__icon {
   outline-offset: -2px;
 }
 
-.yolo-todo-panel button.yolo-todo-panel__icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  box-sizing: border-box;
-  appearance: none;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-s);
-  box-shadow: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  line-height: 0;
-}
-
-button.yolo-todo-panel__toggle svg,
-button.yolo-todo-panel__icon-button svg {
+button.yolo-todo-panel__toggle svg {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
@@ -2517,12 +1227,6 @@ button.yolo-todo-panel__icon-button svg {
   color: var(--text-faint);
 }
 
-.yolo-todo-panel__index {
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-
 .yolo-todo-panel__text {
   flex: 1 1 auto;
   min-width: 0;
@@ -2591,7 +1295,7 @@ button.yolo-todo-panel__icon-button svg {
   }
 }
 
-/* ACP 客户端新增元素的补充样式（配合复用的旧版 input/message/popover 样式） */
+/* ACP 会话视图 */
 
 .yolo-chat-view {
   display: flex;
@@ -2642,8 +1346,7 @@ button.yolo-todo-panel__icon-button svg {
 
 /* 弹层项统一去除 Obsidian 全局 button 外壳，恢复旧版菜单行样式 */
 
-.yolo-popover-surface button.yolo-popover-item,
-.yolo-popover-surface button.yolo-chat-mode-select-item {
+.yolo-popover-surface button.yolo-popover-item {
   appearance: none;
   -webkit-appearance: none;
   border: none;
@@ -2655,8 +1358,7 @@ button.yolo-todo-panel__icon-button svg {
   cursor: pointer;
 }
 
-.yolo-popover-surface button.yolo-popover-item:hover,
-.yolo-popover-surface button.yolo-chat-mode-select-item:hover {
+.yolo-popover-surface button.yolo-popover-item:hover {
   background: color-mix(
     in srgb,
     var(--background-modifier-hover) 90%,
@@ -2664,13 +1366,15 @@ button.yolo-todo-panel__icon-button svg {
   );
 }
 
-/* 历史记录 */
-
-.yolo-acp-history {
-  position: relative;
-}
-
 .yolo-acp-history-popup {
+  position: fixed;
+  top: var(--yolo-popup-top);
+  right: var(--yolo-popup-right);
+  min-width: 220px;
+  max-width: 300px;
+  max-height: 340px;
+  overflow-y: auto;
+  z-index: 40;
   padding: 4px;
 }
 
@@ -3093,7 +1797,7 @@ button.yolo-assistant-message-metadata-toggle:hover {
   color: var(--text-faint);
 }
 
-/* 输入区 textarea（替代旧 Lexical contenteditable） */
+/* 聊天输入框 */
 
 .yolo-chat-user-input-toolbar {
   margin-top: var(--size-4-2);
@@ -3193,17 +1897,11 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
   white-space: nowrap;
 }
 
-/* 附件弹层顶部的「添加图片」入口 */
+/* 附件弹层顶部的文件选择入口 */
 
 .yolo-acp-attach-actions {
   padding: var(--size-4-1) var(--size-4-1) 0;
   flex-shrink: 0;
-}
-
-.yolo-acp-attach-actions__icon {
-  display: flex;
-  align-items: center;
-  color: var(--text-muted);
 }
 
 .yolo-acp-input-image img {
@@ -3250,7 +1948,7 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
 .yolo-acp-attachment-status {
   color: var(--text-muted);
 }
-/* 选择器弹层（portal 到 body，向上弹出，位置由 JS 计算） */
+/* 选择器挂载在对应窗口的 body，位置随触发按钮更新。 */
 
 .yolo-acp-select {
   position: relative;
@@ -3258,6 +1956,11 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
 }
 
 .yolo-acp-select-popover {
+  position: fixed;
+  bottom: var(--yolo-popup-bottom);
+  left: var(--yolo-popup-left);
+  right: var(--yolo-popup-right);
+  max-height: var(--yolo-popup-height);
   min-width: 180px;
   max-width: 280px;
   z-index: 40;
@@ -3396,6 +2099,10 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
   outline: none;
 }
 
+/* Native chat controls toggle the HTML hidden attribute between updates. */
+.yolo-chat-view [hidden] {
+  display: none !important;
+}
 .yolo-acp-session-content,
 .yolo-subagent-browser {
   display: flex;

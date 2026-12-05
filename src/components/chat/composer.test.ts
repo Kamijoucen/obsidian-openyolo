@@ -2,7 +2,6 @@ import {
   buildComposerAttachments,
   hasComposerText,
   isAutoAttachedCurrentNote,
-  settleComposerDraft,
 } from './composer'
 
 describe('buildComposerAttachments', () => {
@@ -56,35 +55,4 @@ describe('isAutoAttachedCurrentNote', () => {
       false,
     )
   })
-})
-
-describe('settleComposerDraft', () => {
-  const draft = {
-    text: 'question',
-    images: [{ data: 'image' }],
-    notes: [{ path: 'selected.md' }],
-    externalFiles: [{ path: '/tmp/context.txt' }],
-    excludedCurrentPath: 'current.md',
-  }
-
-  it('clears only text and images when accepted', () => {
-    const settled = settleComposerDraft(draft, 'accepted')
-
-    expect(settled).toEqual({
-      text: '',
-      images: [],
-      notes: draft.notes,
-      externalFiles: draft.externalFiles,
-      excludedCurrentPath: null,
-    })
-    expect(settled.notes).toBe(draft.notes)
-    expect(settled.externalFiles).toBe(draft.externalFiles)
-  })
-
-  it.each(['busy', 'failed'] as const)(
-    'retains the entire draft when submission is %s',
-    (result) => {
-      expect(settleComposerDraft(draft, result)).toBe(draft)
-    },
-  )
 })

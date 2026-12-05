@@ -1,4 +1,4 @@
-/* ACP 客户端新增元素的补充样式（配合复用的旧版 input/message/popover 样式） */
+/* ACP 会话视图 */
 
 .yolo-chat-view {
   display: flex;
@@ -49,8 +49,7 @@
 
 /* 弹层项统一去除 Obsidian 全局 button 外壳，恢复旧版菜单行样式 */
 
-.yolo-popover-surface button.yolo-popover-item,
-.yolo-popover-surface button.yolo-chat-mode-select-item {
+.yolo-popover-surface button.yolo-popover-item {
   appearance: none;
   -webkit-appearance: none;
   border: none;
@@ -62,8 +61,7 @@
   cursor: pointer;
 }
 
-.yolo-popover-surface button.yolo-popover-item:hover,
-.yolo-popover-surface button.yolo-chat-mode-select-item:hover {
+.yolo-popover-surface button.yolo-popover-item:hover {
   background: color-mix(
     in srgb,
     var(--background-modifier-hover) 90%,
@@ -71,13 +69,15 @@
   );
 }
 
-/* 历史记录 */
-
-.yolo-acp-history {
-  position: relative;
-}
-
 .yolo-acp-history-popup {
+  position: fixed;
+  top: var(--yolo-popup-top);
+  right: var(--yolo-popup-right);
+  min-width: 220px;
+  max-width: 300px;
+  max-height: 340px;
+  overflow-y: auto;
+  z-index: 40;
   padding: 4px;
 }
 
@@ -500,7 +500,7 @@ button.yolo-assistant-message-metadata-toggle:hover {
   color: var(--text-faint);
 }
 
-/* 输入区 textarea（替代旧 Lexical contenteditable） */
+/* 聊天输入框 */
 
 .yolo-chat-user-input-toolbar {
   margin-top: var(--size-4-2);
@@ -600,17 +600,11 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
   white-space: nowrap;
 }
 
-/* 附件弹层顶部的「添加图片」入口 */
+/* 附件弹层顶部的文件选择入口 */
 
 .yolo-acp-attach-actions {
   padding: var(--size-4-1) var(--size-4-1) 0;
   flex-shrink: 0;
-}
-
-.yolo-acp-attach-actions__icon {
-  display: flex;
-  align-items: center;
-  color: var(--text-muted);
 }
 
 .yolo-acp-input-image img {
@@ -657,7 +651,7 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
 .yolo-acp-attachment-status {
   color: var(--text-muted);
 }
-/* 选择器弹层（portal 到 body，向上弹出，位置由 JS 计算） */
+/* 选择器挂载在对应窗口的 body，位置随触发按钮更新。 */
 
 .yolo-acp-select {
   position: relative;
@@ -665,6 +659,11 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
 }
 
 .yolo-acp-select-popover {
+  position: fixed;
+  bottom: var(--yolo-popup-bottom);
+  left: var(--yolo-popup-left);
+  right: var(--yolo-popup-right);
+  max-height: var(--yolo-popup-height);
   min-width: 180px;
   max-width: 280px;
   z-index: 40;
@@ -801,4 +800,9 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
 .yolo-settings-prompt-textarea:focus {
   border-color: var(--background-modifier-border-focus);
   outline: none;
+}
+
+/* Native chat controls toggle the HTML hidden attribute between updates. */
+.yolo-chat-view [hidden] {
+  display: none !important;
 }

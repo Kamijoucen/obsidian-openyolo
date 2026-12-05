@@ -3,6 +3,7 @@ import type { App, PluginManifest } from 'obsidian'
 import YoloPlugin from './main'
 
 jest.mock('./ChatView', () => ({ ChatView: class {} }))
+jest.mock('./core/acp/service', () => ({ AcpSessionService: jest.fn() }))
 jest.mock('./i18n', () => ({ getUiLanguage: () => 'en' }))
 jest.mock('obsidian', () => ({
   ...jest.requireActual('../__mocks__/obsidian'),

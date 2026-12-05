@@ -1,14 +1,6 @@
-import type { AttachedNote } from './NotePicker'
+export type AttachedNote = { path: string; name: string; absolute?: boolean }
 
 export type SubmitResult = 'accepted' | 'busy' | 'failed'
-
-export type ComposerDraft<TImage, TNote, TExternalFile> = {
-  text: string
-  images: TImage[]
-  notes: TNote[]
-  externalFiles: TExternalFile[]
-  excludedCurrentPath: string | null
-}
 
 export function isAutoAttachedCurrentNote(
   enabled: boolean,
@@ -48,12 +40,4 @@ export function hasComposerText(text: string): boolean {
   // Context enriches a prompt but is not a prompt by itself. Requiring
   // non-whitespace text keeps button clicks and Enter submission consistent.
   return text.trim().length > 0
-}
-
-export function settleComposerDraft<TImage, TNote, TExternalFile>(
-  draft: ComposerDraft<TImage, TNote, TExternalFile>,
-  result: SubmitResult,
-): ComposerDraft<TImage, TNote, TExternalFile> {
-  if (result !== 'accepted') return draft
-  return { ...draft, text: '', images: [], excludedCurrentPath: null }
 }

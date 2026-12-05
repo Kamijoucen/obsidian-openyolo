@@ -4,20 +4,17 @@ import { fileURLToPath } from 'node:url'
 import js from '@eslint/js'
 import { importX } from 'eslint-plugin-import-x'
 import obsidianmd from 'eslint-plugin-obsidianmd'
-import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const tsFiles = ['**/*.{ts,tsx}']
+const tsFiles = ['**/*.ts']
 
 const commonRules = {
   'import-x/no-unresolved': 'off',
   'obsidianmd/ui/sentence-case': 'off',
   'obsidianmd/ui/sentence-case-json': 'off',
   'obsidianmd/ui/sentence-case-locale-module': 'off',
-  'react-hooks/rules-of-hooks': 'error',
-  'react-hooks/exhaustive-deps': 'warn',
   'sort-imports': [
     'error',
     {
@@ -81,7 +78,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...obsidianmd.configs.recommendedWithLocalesEn,
   {
-    files: ['**/*.{js,jsx,ts,tsx,mjs,cjs}'],
+    files: ['**/*.{js,ts,mjs,cjs}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -91,7 +88,6 @@ export default tseslint.config(
       },
     },
     plugins: {
-      'react-hooks': reactHooks,
       'import-x': importX,
     },
     rules: commonRules,
@@ -109,7 +105,7 @@ export default tseslint.config(
   },
   {
     // 测试运行在 node 环境，部分用例需借助 globalThis 模拟 window
-    files: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    files: ['src/**/*.test.ts'],
     rules: {
       'obsidianmd/no-global-this': 'off',
       // jsdom tests use standard DOM APIs without Obsidian's createEl helpers.

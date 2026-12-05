@@ -20,7 +20,7 @@ Popover、dropdown 和滚动条等共享视觉规则应放在专用目录，避�
 ## 3. Popover / Dropdown 专项约定
 
 详见 [`popover/surface.css`](./popover/surface.css) 文件头注释 ——
-包含视觉/尺寸分离、变体文件归属、新增弹窗 checklist 等。
+弹窗的位置和焦点由 `src/components/chat/selects.ts` 中的 Picker 管理。
 改弹窗或新增弹窗前请先读那段注释。
 
 ## 4. 编译

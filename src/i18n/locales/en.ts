@@ -83,7 +83,6 @@ export const en: TranslationKeys = {
     copyFailed: 'Could not copy. Please try again.',
   },
   setup: {
-    desktopRequired: 'OpenYOLO requires Obsidian desktop.',
     notFound: 'opencode binary not found',
     notFoundHint:
       'Install opencode (https://opencode.ai) and make sure `opencode` is on PATH, or set the binary path in settings.',

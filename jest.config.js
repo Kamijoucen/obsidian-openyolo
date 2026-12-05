@@ -4,12 +4,12 @@ module.exports = {
   testEnvironment: 'node',
   setupFiles: ['<rootDir>/jest.setup.cjs'],
   transform: {
-    '^.+\\.[tj]sx?$': 'ts-jest',
+    '^.+\\.[tj]s$': 'ts-jest',
   },
   transformIgnorePatterns: ['node_modules/(?!@agentclientprotocol/sdk/)'],
   collectCoverageFrom: [
-    'src/**/*.{ts,tsx}',
-    '!src/**/*.test.{ts,tsx}',
+    'src/**/*.ts',
+    '!src/**/*.test.ts',
     '!src/**/*.d.ts',
   ],
   coverageDirectory: 'coverage',

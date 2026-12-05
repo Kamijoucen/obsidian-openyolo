@@ -1,3 +1,5 @@
+import { getLanguage } from 'obsidian'
+
 import type { Language, TranslationKeys } from './types'
 
 const translations: Partial<Record<Language, TranslationKeys>> = {}
@@ -14,7 +16,7 @@ export async function loadLocale(language: Language): Promise<void> {
   translations.en = (await import('./locales/en')).en
 }
 
-export function getTranslation(language: Language): TranslationKeys | null {
+function getTranslation(language: Language): TranslationKeys | null {
   return translations[language] ?? translations.en ?? null
 }
 
@@ -36,24 +38,17 @@ function getNestedString(
   return typeof current === 'string' ? current : undefined
 }
 
-export function createTranslationFunction(language: Language) {
-  const t = getTranslation(language)
-
-  return function translate(keyPath: string, fallback?: string): string {
-    const keys = keyPath.split('.')
-    const value = getNestedString(t, keys)
-
-    return typeof value === 'string' ? value : fallback || keyPath
-  }
-}
-
 export function getUiLanguage(): Language {
-  const raw = String(activeDocument.documentElement.lang).trim().toLowerCase()
+  const raw = String(getLanguage()).trim().toLowerCase()
   return raw.startsWith('zh') ? 'zh' : 'en'
 }
 
 export function t(keyPath: string, fallback?: string): string {
-  return createTranslationFunction(getUiLanguage())(keyPath, fallback)
+  return (
+    getNestedString(getTranslation(getUiLanguage()), keyPath.split('.')) ??
+    fallback ??
+    keyPath
+  )
 }
 
 export type { Language, TranslationKeys } from './types'

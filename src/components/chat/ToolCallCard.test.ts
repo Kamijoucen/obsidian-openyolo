@@ -1,15 +1,17 @@
-import { renderToStaticMarkup } from 'react-dom/server'
-
+/** @jest-environment jsdom */
+import { installChatDom } from '../../../__mocks__/chatDom'
 import type { ToolCallState } from '../../types/chat'
 
-import ToolCallCard from './ToolCallCard'
-
-jest.mock('../../contexts/language-context', () => ({
-  useLanguage: () => ({
-    language: 'en',
-    t: (_key: string, fallback?: string) => fallback ?? _key,
-  }),
+import { renderToolCard } from './ToolCallCard'
+jest.mock('../../i18n', () => ({
+  t: (key: string, fallback?: string) => fallback ?? key,
 }))
+installChatDom()
+function markupFor(options: Parameters<typeof renderToolCard>[1]) {
+  const root = document.createElement('div')
+  renderToolCard(root, options)
+  return root.innerHTML
+}
 
 const completedOutput = [
   '<task id="ses_child" state="completed">',
@@ -42,9 +44,7 @@ describe('ToolCallCard subagent result', () => {
       permission: null,
     }
 
-    const markup = renderToStaticMarkup(
-      <ToolCallCard toolCall={toolCall} onPermissionRespond={jest.fn()} />,
-    )
+    const markup = markupFor({ toolCall, onPermissionRespond: jest.fn() })
 
     expect(markup).toContain('aria-expanded="false"')
     expect(markup).not.toContain('Final audit result')
@@ -69,13 +69,11 @@ describe('ToolCallCard subagent result', () => {
       },
       rawOutput: { metadata: { sessionID: 'child', status: 'running' } },
     }
-    const markup = renderToStaticMarkup(
-      <ToolCallCard
-        toolCall={toolCall}
-        onPermissionRespond={jest.fn()}
-        onOpenSubagent={jest.fn()}
-      />,
-    )
+    const markup = markupFor({
+      toolCall,
+      onPermissionRespond: jest.fn(),
+      onOpenSubagent: jest.fn(),
+    })
     expect(markup).toContain('Open subagent session')
     expect(markup).toContain('yolo-spinner')
     expect(markup).not.toContain('yolo-toolcall-status-success-ring')
@@ -100,23 +98,21 @@ describe('ToolCallCard subagent result', () => {
         },
         rawOutput: { metadata: { sessionID: 'child', status: 'running' } },
       }
-      const markup = renderToStaticMarkup(
-        <ToolCallCard
-          toolCall={toolCall}
-          onPermissionRespond={jest.fn()}
-          onOpenSubagent={jest.fn()}
-          subagents={[
-            {
-              sessionId: 'child',
-              parentSessionId: 'root',
-              title: 'Explore',
-              depth: 1,
-              status,
-              error: null,
-            },
-          ]}
-        />,
-      )
+      const markup = markupFor({
+        toolCall,
+        onPermissionRespond: jest.fn(),
+        onOpenSubagent: jest.fn(),
+        subagents: [
+          {
+            sessionId: 'child',
+            parentSessionId: 'root',
+            title: 'Explore',
+            depth: 1,
+            status,
+            error: null,
+          },
+        ],
+      })
       expect(markup).toContain('Open subagent session')
       expect(markup).not.toContain('yolo-spinner')
       if (status === 'completed') {
@@ -128,4 +124,38 @@ describe('ToolCallCard subagent result', () => {
       }
     },
   )
+})
+
+it('keeps keyboard focus on the same permission after a tool update or falls back to the tool header', () => {
+  const host = document.body.createDiv()
+  const toolCall: ToolCallState = {
+    toolCallId: 'read',
+    title: 'Read',
+    kind: 'read',
+    status: 'in_progress',
+    content: [],
+    locations: [],
+    permission: {
+      options: [
+        { optionId: 'one', kind: 'allow_once', name: 'Once' },
+        { optionId: 'deny', kind: 'reject_once', name: 'Deny' },
+      ],
+    },
+  }
+  const options = { toolCall, onPermissionRespond: jest.fn() }
+  renderToolCard(host, options)
+  host.querySelector<HTMLButtonElement>('[data-option-id="deny"]')!.focus()
+  renderToolCard(host, {
+    ...options,
+    toolCall: { ...toolCall, title: 'Reading' },
+  })
+  expect(document.activeElement?.getAttribute('data-option-id')).toBe('deny')
+  renderToolCard(host, {
+    ...options,
+    toolCall: { ...toolCall, permission: null },
+  })
+  expect(document.activeElement).toBe(
+    host.querySelector('.yolo-toolcall-header'),
+  )
+  host.remove()
 })

@@ -83,7 +83,6 @@ export const zh: TranslationKeys = {
     copyFailed: '复制失败，请重试。',
   },
   setup: {
-    desktopRequired: 'OpenYOLO 仅支持 Obsidian 桌面端。',
     notFound: '未找到 opencode',
     notFoundHint:
       '请先安装 opencode（https://opencode.ai），确保 `opencode` 在 PATH 中，或在设置中指定二进制路径。',

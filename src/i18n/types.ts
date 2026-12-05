@@ -83,7 +83,6 @@ export type TranslationKeys = {
     copyFailed: string
   }
   setup: {
-    desktopRequired: string
     notFound: string
     notFoundHint: string
     starting: string

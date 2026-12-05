@@ -15,7 +15,7 @@ import type {
   SessionUpdate,
   SetSessionConfigOptionResponse,
 } from '@agentclientprotocol/sdk/unstable'
-import type { App } from 'obsidian'
+import type { App, FileSystemAdapter } from 'obsidian'
 
 import type { YoloSettings } from '../../settings/schema/setting.types'
 import type {
@@ -226,12 +226,8 @@ export class AcpSessionService {
     this.lastConfigOptions = options
   }
 
-  private vaultCwd(): string {
-    const adapter = this.app.vault.adapter as { getBasePath?: () => string }
-    if (typeof adapter.getBasePath !== 'function') {
-      throw new Error('Vault base path is unavailable on this platform')
-    }
-    return adapter.getBasePath()
+  getVaultBasePath(): string {
+    return (this.app.vault.adapter as FileSystemAdapter).getBasePath()
   }
 
   getAvailability(): AvailabilityState {
@@ -381,7 +377,7 @@ export class AcpSessionService {
     const client = this.createClient({
       configuredPath: settings.opencodePath,
       extraArgs: settings.opencodeArgs,
-      cwd: this.vaultCwd(),
+      cwd: this.getVaultBasePath(),
       clientName: 'openyolo',
       clientVersion: this.clientVersion,
     })
@@ -839,7 +835,7 @@ export class AcpSessionService {
         'session/load',
         {
           sessionId: child.info.sessionId,
-          cwd: this.vaultCwd(),
+          cwd: this.getVaultBasePath(),
           mcpServers: [],
         },
         { generation, signal: controller.signal },
@@ -1098,7 +1094,7 @@ export class AcpSessionService {
       'session/fork',
       {
         sessionId,
-        cwd: this.vaultCwd(),
+        cwd: this.getVaultBasePath(),
         mcpServers: [],
       },
       { generation },
@@ -1173,7 +1169,7 @@ export class AcpSessionService {
         'session/load',
         {
           sessionId,
-          cwd: this.vaultCwd(),
+          cwd: this.getVaultBasePath(),
           mcpServers: [],
         },
         { generation, signal: loadController.signal },
@@ -1335,7 +1331,7 @@ export class AcpSessionService {
         await this.request<ListSessionsResponse>(
           'session/list',
           {
-            cwd: this.vaultCwd(),
+            cwd: this.getVaultBasePath(),
             cursor,
           },
           { generation },
@@ -1395,7 +1391,7 @@ export class AcpSessionService {
           'session/resume',
           {
             sessionId,
-            cwd: this.vaultCwd(),
+            cwd: this.getVaultBasePath(),
             mcpServers: [],
           },
           { generation },
@@ -1406,7 +1402,7 @@ export class AcpSessionService {
           'session/load',
           {
             sessionId,
-            cwd: this.vaultCwd(),
+            cwd: this.getVaultBasePath(),
             mcpServers: [],
           },
           { generation },
@@ -1434,7 +1430,7 @@ export class AcpSessionService {
     const response = await this.request<NewSessionResponse>(
       'session/new',
       {
-        cwd: this.vaultCwd(),
+        cwd: this.getVaultBasePath(),
         mcpServers: [],
       },
       { generation },
