@@ -20,6 +20,7 @@ describe('native chat input', () => {
   const app = {
     vault: {
       getMarkdownFiles: () => files,
+      getFiles: () => files,
       getFileByPath: (path: string) => files.find((file) => file.path === path),
     },
   } as unknown as App
@@ -117,6 +118,85 @@ describe('native chat input', () => {
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
     )
   }
+
+  it('attaches a text file from a caret mention without submitting', async () => {
+    files.push({
+      path: 'folder/note.txt',
+      name: 'note.txt',
+      basename: 'note',
+      extension: 'txt',
+    } as TFile)
+    textarea.value = 'Read @note now'
+    textarea.setSelectionRange(10, 10)
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(host.querySelector('[role="option"]')?.textContent).toBe(
+      'folder/note.txt',
+    )
+    pressEnter()
+    expect(submit).not.toHaveBeenCalled()
+    expect(textarea.value).toBe('Read  now')
+    expect(document.activeElement).toBe(textarea)
+    await dispatch(pressEnter)
+    expect(submit).toHaveBeenCalledWith(
+      'Read  now',
+      [],
+      [{ path: 'folder/note.txt', name: 'note' }],
+    )
+  })
+
+  it('does not intercept IME confirmation or show binary files', () => {
+    files.push({
+      path: 'image.png',
+      name: 'image.png',
+      basename: 'image',
+      extension: 'png',
+    } as TFile)
+    textarea.value = '@'
+    textarea.setSelectionRange(1, 1)
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(host.querySelector('[role="option"]')).toBeNull()
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    textarea.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('supports keyboard selection and escape without changing the draft', () => {
+    for (const name of ['alpha.md', 'another.md']) {
+      files.push({
+        path: name,
+        name,
+        basename: name.slice(0, -3),
+        extension: 'md',
+      } as TFile)
+    }
+    textarea.value = '@a'
+    textarea.setSelectionRange(2, 2)
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))
+    expect(
+      host.querySelectorAll('[role="option"]')[1].getAttribute('aria-selected'),
+    ).toBe('true')
+    textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(host.querySelector('[role="option"]')).toBeNull()
+    expect(textarea.value).toBe('@a')
+  })
+
+  it('does not treat email addresses or selected text as mentions', () => {
+    textarea.value = 'mail@example.org'
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length)
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(host.querySelector('[role="option"]')).toBeNull()
+    textarea.value = '@note'
+    textarea.setSelectionRange(0, 5)
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(host.querySelector('[role="option"]')).toBeNull()
+  })
 
   it('waits for every queued image before allowing either submission path', async () => {
     await dispatch(() => pasteImages('first.png', 'second.png'))
