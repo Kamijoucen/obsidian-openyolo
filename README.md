@@ -9,6 +9,7 @@ OpenYOLO works on **Obsidian desktop** and requires [opencode](https://opencode.
 ## What you can do
 
 - **Ask about your notes**: automatically include the current note, or attach multiple notes, external text files, and images. Pasting images is supported.
+- **Attach vault files while typing**: type `@` at the cursor to search for a text file and add it to the existing attachment list.
 - **Read and edit notes**: ask AI to summarize content, organize information, or update notes. See its actions and file changes, and allow or reject permission requests when they appear.
 - **Follow task progress**. Read replies as they arrive, expand or collapse reasoning, and track a todo list.
 - **Browse subagents**. With OpenCode 2, choose **Open subagent session** on the task’s tool card to view live output, tool calls, and history in a read-only view. The task status updates on the same card.
@@ -40,7 +41,7 @@ If OpenYOLO cannot find opencode, set its executable path in the plugin settings
 
 OpenYOLO starts the local opencode executable with the vault as its working directory. The process runs with your OS account permissions and applies your opencode tool and model-provider settings. It receives your prompts and attached content.
 
-OpenYOLO uses Node.js to locate the executable and check that ACP file requests stay inside the vault, including when paths pass through symbolic links. The note picker searches Markdown paths locally and attaches the files you choose. The chat reads images when you paste them into the composer and writes Markdown to the clipboard when you click a diagram or formula copy button.
+OpenYOLO uses Node.js to locate the executable and check that ACP file requests stay inside the vault, including when paths pass through symbolic links. The note picker searches Markdown paths locally; `@` searches supported text-file paths locally. Both attach only files you choose. The chat reads images when you paste them into the composer and writes Markdown to the clipboard when you click a diagram or formula copy button.
 
 ## About
 

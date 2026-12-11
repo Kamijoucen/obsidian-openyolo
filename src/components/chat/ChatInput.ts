@@ -33,6 +33,7 @@ import {
   menuTrigger,
   searchField,
 } from './selects'
+import { findVaultFileMention, isTextAttachmentName } from './vaultFileMention'
 
 type Actions = {
   submit: (
@@ -72,6 +73,8 @@ export class ChatInput {
   private disposed = false
   private commandIndex = 0
   private error = ''
+  private mentionDismissed = false
+  private composing = false
   constructor(
     parent: HTMLElement,
     private app: App,
@@ -102,8 +105,23 @@ export class ChatInput {
       })
     this.editor.oninput = () => {
       this.historyNav.reset()
+      this.mentionDismissed = false
       this.edited()
     }
+    this.editor.addEventListener('compositionstart', () => {
+      this.composing = true
+      this.renderCommands()
+    })
+    this.editor.addEventListener('compositionend', () => {
+      this.composing = false
+      this.edited()
+    })
+    this.editor.onblur = () => {
+      this.mentionDismissed = true
+      this.renderCommands()
+    }
+    this.editor.onclick = () => this.renderCommands()
+    this.editor.onkeyup = () => this.renderCommands()
     this.editor.onkeydown = (event) => this.keydown(event)
     this.editor.onpaste = (event) => {
       const files = Array.from(event.clipboardData?.items ?? [])
@@ -442,6 +460,37 @@ export class ChatInput {
       .filter((c) => c.name.toLowerCase().includes(text.slice(1).toLowerCase()))
       .slice(0, 8)
   }
+  private get mention() {
+    if (this.composing || this.mentionDismissed) return null
+    return findVaultFileMention(
+      this.editor.value,
+      this.editor.selectionStart,
+      this.editor.selectionEnd,
+    )
+  }
+  private get mentionFiles() {
+    const mention = this.mention
+    if (!mention) return []
+    return filterAndSortNoteFiles(
+      this.app.vault
+        .getFiles()
+        .filter((file) => isTextAttachmentName(file.name)),
+      mention.query,
+      8,
+    ).files
+  }
+  private chooseMention(candidate: TFile) {
+    const mention = this.mention
+    const file = this.app.vault.getFileByPath(candidate.path)
+    if (!mention || !file) return
+    this.notes.add(file)
+    this.editor.setRangeText('', mention.start, mention.end, 'end')
+    this.mentionDismissed = true
+    this.historyNav.reset()
+    this.renderChips()
+    this.edited()
+    this.editor.focus()
+  }
   private choose(name: string) {
     this.editor.value = '/' + name + ' '
     this.historyNav.reset()
@@ -450,6 +499,37 @@ export class ChatInput {
   }
   private renderCommands() {
     this.commands.replaceChildren()
+    if (this.mention) {
+      const files = this.mentionFiles
+      this.commandIndex = Math.min(
+        this.commandIndex,
+        Math.max(files.length - 1, 0),
+      )
+      const list = this.commands.createDiv({
+        cls: 'yolo-model-select-list',
+        attr: { role: 'listbox' },
+      })
+      files.forEach((file, index) => {
+        const item = list.createEl('button', {
+          cls:
+            'yolo-popover-item' +
+            (index === this.commandIndex ? ' is-active' : ''),
+          attr: {
+            type: 'button',
+            role: 'option',
+            'aria-selected': String(index === this.commandIndex),
+          },
+          text: file.path,
+        })
+        item.onmousedown = (event) => event.preventDefault()
+        item.onclick = () => this.chooseMention(file)
+      })
+      this.commands.hidden = !files.length
+      this.editor.setAttribute('aria-expanded', String(Boolean(files.length)))
+      if (files.length) this.editor.setAttribute('aria-haspopup', 'listbox')
+      else this.editor.removeAttribute('aria-haspopup')
+      return
+    }
     const matches = this.matches
     this.commands.hidden = !matches.length
     this.editor.setAttribute('aria-expanded', String(Boolean(matches.length)))
@@ -494,7 +574,42 @@ export class ChatInput {
     this.refreshButtons()
   }
   private keydown(e: KeyboardEvent) {
-    if (e.isComposing) return
+    if (
+      this.composing ||
+      e.isComposing ||
+      e.key === 'Process' ||
+      (e as unknown as { keyCode: number }).keyCode === 229
+    )
+      return
+    if (this.mention) {
+      const files = this.mentionFiles
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        this.mentionDismissed = true
+        this.renderCommands()
+        return
+      }
+      if (files.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        e.preventDefault()
+        this.commandIndex = Math.max(
+          0,
+          Math.min(
+            files.length - 1,
+            this.commandIndex + (e.key === 'ArrowDown' ? 1 : -1),
+          ),
+        )
+        this.renderCommands()
+        return
+      }
+      if (
+        files.length &&
+        (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey))
+      ) {
+        e.preventDefault()
+        this.chooseMention(files[this.commandIndex])
+        return
+      }
+    }
     const matches = this.matches
     if (matches.length) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
