@@ -4,6 +4,10 @@ import { pathToFileURL } from 'url'
 import type { ContentBlock } from '@agentclientprotocol/sdk/unstable'
 
 import type { AttachedNote } from './composer'
+import {
+  type EditorSelectionSnapshot,
+  selectionPrompt,
+} from './editorSelection'
 import type { InputImage } from './inputFiles'
 
 export function buildPromptBlocks(
@@ -11,11 +15,14 @@ export function buildPromptBlocks(
   images: InputImage[],
   notes: AttachedNote[],
   basePath: string,
+  selections: readonly EditorSelectionSnapshot[] = [],
 ): ContentBlock[] {
   const blocks: ContentBlock[] = []
   if (text) {
     blocks.push({ type: 'text', text })
   }
+  for (const selection of selections)
+    blocks.push({ type: 'text', text: selectionPrompt(selection) })
   for (const image of images) {
     blocks.push({
       type: 'image',

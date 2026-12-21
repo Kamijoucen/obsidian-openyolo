@@ -3,6 +3,8 @@ export type Language = 'en' | 'zh'
 export type TranslationKeys = {
   commands: {
     openChat: string
+    attachEditorSelection: string
+    attachEditorSelectionMenu: string
   }
   common: {
     retry: string
@@ -23,6 +25,9 @@ export type TranslationKeys = {
     attachFile: string
     attach: string
     removeAttachment: string
+    liveSelection: string
+    pinnedSelection: string
+    selectionWrongWindow: string
     attachedImage: string
     attachedAudio: string
     contentTruncated: string

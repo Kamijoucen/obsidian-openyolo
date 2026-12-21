@@ -13,6 +13,13 @@ import {
   isAutoAttachedCurrentNote,
 } from './composer'
 import { button, icon } from './controls'
+import {
+  type EditorSelectionSnapshot,
+  type EditorSelectionSource,
+  sameEditorSelection,
+  selectionLineRange,
+  selectionPreview,
+} from './editorSelection'
 import { admitImageAttachments } from './imageAttachments'
 import {
   FILE_INPUT_ACCEPT,
@@ -39,6 +46,7 @@ type Actions = {
     text: string,
     images: InputImage[],
     notes: AttachedNote[],
+    selections?: EditorSelectionSnapshot[],
   ) => Promise<SubmitResult>
   cancel: () => void
   save: () => Promise<void>
@@ -72,11 +80,15 @@ export class ChatInput {
   private disposed = false
   private commandIndex = 0
   private error = ''
+  private readonly pinned: EditorSelectionSnapshot[] = []
+  private includeSelection = true
+  private stopSelection?: () => void
   constructor(
     parent: HTMLElement,
     private app: App,
     private history: Pick<InputHistory, 'getEntries'>,
     private actions: Actions,
+    private selection?: EditorSelectionSource,
   ) {
     this.root = parent.createDiv('yolo-chat-input-wrapper')
     this.commands = this.root.createDiv(
@@ -87,6 +99,9 @@ export class ChatInput {
       .createDiv('yolo-chat-user-input-container')
       .createDiv('yolo-chat-user-input-wrapper')
     this.chips = box.createDiv('yolo-chat-user-input-files')
+    this.stopSelection = selection?.subscribe(() => {
+      this.renderChips()
+    })
     this.chips.hidden = true
     this.messages = box.createDiv()
     this.messages.hidden = true
@@ -247,6 +262,71 @@ export class ChatInput {
   }
   private renderChips() {
     this.chips.replaceChildren()
+    const live = this.selection?.getSnapshot()
+    const selections = [
+      ...this.pinned.map((snapshot, index) => ({ snapshot, index })),
+      ...(live && !this.pinned.some((item) => sameEditorSelection(item, live))
+        ? [{ snapshot: live, index: -1 }]
+        : []),
+    ]
+    for (const { snapshot, index } of selections) {
+      const label =
+        index < 0 ? t('chat.liveSelection') : t('chat.pinnedSelection')
+      const lines = selectionLineRange(snapshot.lines)
+      const location = snapshot.path + (lines ? `:${lines}` : '')
+      const chip = this.chips.createSpan({
+        cls: 'yolo-acp-note-chip yolo-acp-selection-chip',
+        attr: {
+          title: `${label}: ${location}\n${snapshot.text}`,
+          'data-included': String(index >= 0 || this.includeSelection),
+        },
+      })
+      if (index < 0) {
+        const toggle = button(
+          chip,
+          'yolo-acp-note-chip__remove',
+          label,
+          () => {
+            this.includeSelection = !this.includeSelection
+            this.renderChips()
+          },
+          this.includeSelection ? 'check' : 'x',
+          12,
+        )
+        toggle.setAttribute('aria-pressed', String(this.includeSelection))
+        toggle.disabled = this.disabled
+      } else {
+        button(
+          chip,
+          'yolo-acp-note-chip__remove',
+          t('chat.removeAttachment') + ': ' + location,
+          () => {
+            if (
+              sameEditorSelection(
+                this.selection?.getSnapshot() ?? null,
+                snapshot,
+              )
+            )
+              this.includeSelection = false
+            this.pinned.splice(index, 1)
+            this.renderChips()
+          },
+          'x',
+          12,
+        ).disabled = this.disabled
+      }
+      const content = chip.createSpan({
+        cls: 'yolo-acp-selection-chip__content',
+      })
+      content.createSpan({
+        cls: 'yolo-acp-note-chip__name',
+        text: `${label} · ${location}`,
+      })
+      content.createSpan({
+        cls: 'yolo-acp-note-chip__name',
+        text: selectionPreview(snapshot.text),
+      })
+    }
     for (const note of this.attachments()) {
       const current = !note.absolute && note.path === this.current?.path
       const chip = this.chips.createSpan({
@@ -300,6 +380,10 @@ export class ChatInput {
       ).disabled = this.disabled
     })
     this.chips.hidden = !this.chips.childElementCount
+  }
+  attachSelection(snapshot: EditorSelectionSnapshot) {
+    this.pinned.push(snapshot)
+    this.renderChips()
   }
   private readImages(files: File[]) {
     if (!files.length) return
@@ -557,18 +641,30 @@ export class ChatInput {
     this.refreshButtons()
     this.renderChips()
     const images = this.images.slice()
+    const live = this.includeSelection ? this.selection?.read() : null
+    const selections = [...this.pinned]
+    if (live && !selections.some((item) => sameEditorSelection(item, live)))
+      selections.push(live)
     try {
-      const result = await this.actions.submit(
-        text.trim(),
-        images,
-        this.attachments(),
-      )
+      const attachments = this.attachments()
+      const result = selections.length
+        ? await this.actions.submit(
+            text.trim(),
+            images,
+            attachments,
+            selections,
+          )
+        : await this.actions.submit(text.trim(), images, attachments)
       if (!this.disposed && result === 'accepted') {
         this.historyNav.reset()
         if (this.editor.value === text) this.editor.value = ''
         for (const image of images) URL.revokeObjectURL(image.previewUrl)
         this.images = this.images.filter((image) => !images.includes(image))
         this.excluded = null
+        for (const snapshot of selections) {
+          const index = this.pinned.indexOf(snapshot)
+          if (index !== -1) this.pinned.splice(index, 1)
+        }
         this.edited()
       }
     } catch {
@@ -649,6 +745,7 @@ export class ChatInput {
   }
   dispose() {
     this.disposed = true
+    this.stopSelection?.()
     this.closePickers()
     for (const controller of this.pending.keys()) controller.abort()
     for (const image of this.images) URL.revokeObjectURL(image.previewUrl)

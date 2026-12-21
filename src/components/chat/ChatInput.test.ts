@@ -5,6 +5,7 @@ import { installChatDom } from '../../../__mocks__/chatDom'
 import { createInitialSessionState } from '../../core/acp/mapper'
 
 import { ChatInput } from './ChatInput'
+import { EditorSelectionStore } from './editorSelection'
 jest.mock('../../i18n', () => ({
   t: (key: string, fallback?: string) => fallback ?? key,
 }))
@@ -25,7 +26,7 @@ describe('native chat input', () => {
   } as unknown as App
   const submit = jest.fn<
     Promise<'accepted' | 'busy' | 'failed'>,
-    [string, unknown[], unknown[]]
+    [string, unknown[], unknown[], unknown[]?]
   >(async () => 'accepted')
 
   beforeEach(async () => {
@@ -243,5 +244,109 @@ describe('native chat input', () => {
     )
     expect(document.activeElement).toBe(trigger)
     expect(trigger.getAttribute('aria-label')).toBe('Beta')
+  })
+
+  it('keeps pinned and live selection separate and never sends disabled live text', async () => {
+    root.dispose()
+    const selection = new EditorSelectionStore()
+    root = new ChatInput(
+      host,
+      app,
+      { getEntries: () => [] },
+      {
+        submit,
+        cancel: jest.fn(),
+        save: jest.fn(),
+        mode: jest.fn(),
+        config: jest.fn(),
+      },
+      selection,
+    )
+    root.update(createInitialSessionState(''), null, false)
+    textarea = host.querySelector('textarea')!
+    textarea.value = 'Explain'
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    const pinned = { path: 'Pinned.md', text: 'fixed', lines: [2, 3] as const }
+    const live = { path: 'Live.md', text: 'unsaved', lines: [7, 7] as const }
+    root.attachSelection(pinned)
+    selection.update(live)
+    expect(host.textContent).toContain('Pinned.md:2–3')
+    expect(host.textContent).toContain('Live.md:7')
+    host
+      .querySelector<HTMLButtonElement>('button[aria-pressed="true"]')!
+      .click()
+    selection.update({ ...live, text: 'edited unsaved' })
+    await dispatch(pressEnter)
+    expect(submit).toHaveBeenCalledWith('Explain', [], [], [pinned])
+  })
+
+  it('keeps a pinned draft on failed send and disables duplicate live text when removed', async () => {
+    root.dispose()
+    const selection = new EditorSelectionStore()
+    root = new ChatInput(
+      host,
+      app,
+      { getEntries: () => [] },
+      {
+        submit,
+        cancel: jest.fn(),
+        save: jest.fn(),
+        mode: jest.fn(),
+        config: jest.fn(),
+      },
+      selection,
+    )
+    root.update(createInitialSessionState(''), null, false)
+    textarea = host.querySelector('textarea')!
+    textarea.value = 'Explain'
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    const snapshot = { path: 'Same.md', text: 'selected' }
+    selection.update(snapshot)
+    root.attachSelection(snapshot)
+    submit.mockResolvedValueOnce('failed')
+    await dispatch(pressEnter)
+    expect(host.textContent).toContain('Same.md')
+    host
+      .querySelector<HTMLButtonElement>('button[aria-label*="Same.md"]')!
+      .click()
+    expect(host.querySelector('button[aria-pressed="false"]')).not.toBeNull()
+    await dispatch(pressEnter)
+    expect(submit).toHaveBeenLastCalledWith('Explain', [], [])
+  })
+
+  it('excludes the current note independently from the live excerpt', async () => {
+    root.dispose()
+    const selection = new EditorSelectionStore()
+    root = new ChatInput(
+      host,
+      app,
+      { getEntries: () => [] },
+      {
+        submit,
+        cancel: jest.fn(),
+        save: jest.fn(),
+        mode: jest.fn(),
+        config: jest.fn(),
+      },
+      selection,
+    )
+    const file = { path: 'note.md', basename: 'note', extension: 'md' } as TFile
+    root.update(createInitialSessionState(''), file, true)
+    selection.update({ path: 'note.md', text: 'excerpt', lines: [1, 1] })
+    textarea = host.querySelector('textarea')!
+    textarea.value = 'Explain'
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    host
+      .querySelector<HTMLButtonElement>(
+        'button[aria-label="chat.removeAttachment: note"]',
+      )!
+      .click()
+    await dispatch(pressEnter)
+    expect(submit).toHaveBeenCalledWith(
+      'Explain',
+      [],
+      [],
+      [{ path: 'note.md', text: 'excerpt', lines: [1, 1] }],
+    )
   })
 })

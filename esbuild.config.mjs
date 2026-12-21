@@ -27,6 +27,8 @@ const context = await esbuild.context({
   external: [
     'obsidian',
     'electron',
+    '@codemirror/state',
+    '@codemirror/view',
     ...nodeBuiltins,
   ],
   format: 'cjs',

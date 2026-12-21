@@ -3,6 +3,8 @@ import type { TranslationKeys } from '../types'
 export const zh: TranslationKeys = {
   commands: {
     openChat: '打开对话',
+    attachEditorSelection: '将编辑器选区附加到对话草稿',
+    attachEditorSelectionMenu: '将选区附加到 OpenYOLO 草稿',
   },
   common: {
     retry: '重试',
@@ -23,6 +25,9 @@ export const zh: TranslationKeys = {
     attachFile: '添加文件',
     attach: '添加附件',
     removeAttachment: '移除附件',
+    liveSelection: '实时选区',
+    pinnedSelection: '固定选区',
+    selectionWrongWindow: '请在当前窗口打开对话后附加选区。',
     attachedImage: '已附加图片',
     attachedAudio: '已附加音频',
     contentTruncated: '内容预览已截断。',
