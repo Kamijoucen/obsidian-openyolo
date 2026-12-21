@@ -7,6 +7,10 @@ import type { ChatSessionState } from '../../types/chat'
 
 import { ChatInput } from './ChatInput'
 import { button } from './controls'
+import type {
+  EditorSelectionSnapshot,
+  EditorSelectionSource,
+} from './editorSelection'
 import { FrameBatcher } from './frameBatcher'
 import { renderPlan } from './PlanView'
 import { buildPromptBlocks } from './promptBlocks'
@@ -34,6 +38,7 @@ export class SessionPanel {
     private plugin: YoloPlugin,
     readonly tabId: string,
     private header: () => void,
+    selection?: EditorSelectionSource,
   ) {
     const app = plugin.app
     const service = plugin.getSessionService()
@@ -48,40 +53,52 @@ export class SessionPanel {
     const footer = this.content.createDiv('yolo-chat-footer')
     this.plan = footer.createDiv()
     this.error = footer.createDiv('yolo-acp-error-banner')
-    this.input = new ChatInput(footer, app, plugin.inputHistory, {
-      submit: async (text, images, notes) => {
-        const result = await service.submit(
-          tabId,
-          text,
-          buildPromptBlocks(text, images, notes, service.getVaultBasePath()),
-        )
-        if (result === 'accepted')
-          void plugin.inputHistory
-            .append(text)
-            .catch(() => new Notice(t('chat.inputHistorySaveFailed')))
-        return result
-      },
-      save: async () => {
-        const state = service.getState(tabId)
-        try {
-          const path =
-            state &&
-            (await saveConversationLog(
-              app,
-              plugin.settings.conversationLogFolder,
-              state,
-            ))
-          new Notice(
-            t(path ? 'chat.saveToNoteSuccess' : 'chat.saveToNoteEmpty'),
+    this.input = new ChatInput(
+      footer,
+      app,
+      plugin.inputHistory,
+      {
+        submit: async (text, images, notes, selections) => {
+          const result = await service.submit(
+            tabId,
+            text,
+            buildPromptBlocks(
+              text,
+              images,
+              notes,
+              service.getVaultBasePath(),
+              selections,
+            ),
           )
-        } catch {
-          new Notice(t('chat.saveToNoteFailed'))
-        }
+          if (result === 'accepted')
+            void plugin.inputHistory
+              .append(text)
+              .catch(() => new Notice(t('chat.inputHistorySaveFailed')))
+          return result
+        },
+        save: async () => {
+          const state = service.getState(tabId)
+          try {
+            const path =
+              state &&
+              (await saveConversationLog(
+                app,
+                plugin.settings.conversationLogFolder,
+                state,
+              ))
+            new Notice(
+              t(path ? 'chat.saveToNoteSuccess' : 'chat.saveToNoteEmpty'),
+            )
+          } catch {
+            new Notice(t('chat.saveToNoteFailed'))
+          }
+        },
+        cancel: () => void service.cancel(tabId),
+        mode: (id) => void service.setMode(tabId, id),
+        config: (id, value) => void service.setConfigOption(tabId, id, value),
       },
-      cancel: () => void service.cancel(tabId),
-      mode: (id) => void service.setMode(tabId, id),
-      config: (id, value) => void service.setConfigOption(tabId, id, value),
-    })
+      selection,
+    )
     const refresh = () => {
       const state = service.getState(tabId)
       if (state) this.update(state)
@@ -112,6 +129,9 @@ export class SessionPanel {
       () => app.workspace.offref(leafChanged),
     )
     refresh()
+  }
+  attachSelection(snapshot: EditorSelectionSnapshot) {
+    this.input.attachSelection(snapshot)
   }
   private update(state: ChatSessionState) {
     const prev = this.current

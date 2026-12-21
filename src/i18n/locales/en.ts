@@ -3,6 +3,8 @@ import type { TranslationKeys } from '../types'
 export const en: TranslationKeys = {
   commands: {
     openChat: 'Open chat',
+    attachEditorSelection: 'Attach editor selection to chat draft',
+    attachEditorSelectionMenu: 'Attach selection to OpenYOLO draft',
   },
   common: {
     retry: 'Retry',
@@ -23,6 +25,10 @@ export const en: TranslationKeys = {
     attachFile: 'Attach file',
     attach: 'Add attachment',
     removeAttachment: 'Remove attachment',
+    liveSelection: 'Live selection',
+    pinnedSelection: 'Pinned selection',
+    selectionWrongWindow:
+      'Open the chat in this window to attach the selection.',
     attachedImage: 'Attached image',
     attachedAudio: 'Attached audio',
     contentTruncated: 'Content preview truncated.',

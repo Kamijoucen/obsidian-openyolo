@@ -1,6 +1,12 @@
-import { Notice, Plugin, WorkspaceLeaf, addIcon } from 'obsidian'
+import { MarkdownView, Notice, Plugin, WorkspaceLeaf, addIcon } from 'obsidian'
 
 import { ChatView } from './ChatView'
+import { captureEditorSelection } from './components/chat/editorSelection'
+import {
+  EditorSelectionEvents,
+  type SelectionOrigin,
+  selectionOrigin,
+} from './components/chat/liveEditorSelection'
 import { addMarkdownCopyButtons } from './components/chat/markdownCopy'
 import { syncAgentsMd } from './core/acp/agentsMd'
 import { AcpSessionService } from './core/acp/service'
@@ -24,6 +30,7 @@ type PluginData = YoloSettings & { inputHistory: readonly string[] }
 
 export default class YoloPlugin extends Plugin {
   settings: YoloSettings = DEFAULT_SETTINGS
+  readonly selectionEvents = new EditorSelectionEvents()
   readonly inputHistory = new InputHistory(() => this.savePluginData())
   private sessionService: AcpSessionService | null = null
   private settingsListeners = new Set<(settings: YoloSettings) => void>()
@@ -32,7 +39,7 @@ export default class YoloPlugin extends Plugin {
   private connectionRestartTimer: number | null = null
   private settingTab: YoloSettingTab | null = null
   private unsubscribeActivityChange: (() => void) | null = null
-  private activationPromise: Promise<void> | null = null
+  private activationPromise: Promise<ChatView | null> | null = null
   private unloading = false
   private readonly settingsWriter = new SerialWriter<PluginData>((data) =>
     this.saveData(data),
@@ -63,6 +70,7 @@ export default class YoloPlugin extends Plugin {
     void this.syncAgentsMdNow()
 
     addIcon(YOLO_ICON_ID, YOLO_ICON_SVG)
+    this.registerEditorExtension(this.selectionEvents.extension())
     this.registerView(
       CHAT_VIEW_TYPE,
       (leaf: WorkspaceLeaf) => new ChatView(leaf, this),
@@ -80,6 +88,44 @@ export default class YoloPlugin extends Plugin {
       },
     })
 
+    this.addCommand({
+      id: 'attach-editor-selection',
+      name: t('commands.attachEditorSelection'),
+      editorCheckCallback: (checking, editor, info) => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView)
+        const origin = selectionOrigin(view)
+        if (
+          !origin ||
+          origin.editor !== editor ||
+          origin.file !== info.file ||
+          !editor.somethingSelected()
+        )
+          return false
+        if (!checking) this.attachEditorSelection(origin)
+        return true
+      },
+    })
+    this.registerEvent(
+      this.app.workspace.on('editor-menu', (menu, editor, info) => {
+        const origin = selectionOrigin(
+          this.app.workspace.getActiveViewOfType(MarkdownView),
+        )
+        if (
+          !origin ||
+          origin.editor !== editor ||
+          origin.file !== info.file ||
+          !editor.somethingSelected()
+        )
+          return
+        menu.addItem((item) =>
+          item
+            .setTitle(t('commands.attachEditorSelectionMenu'))
+            .setIcon(YOLO_ICON_ID)
+            .onClick(() => this.attachEditorSelection(origin)),
+        )
+      }),
+    )
+
     this.settingTab = new YoloSettingTab(this.app, this)
     this.addSettingTab(this.settingTab)
 
@@ -92,6 +138,7 @@ export default class YoloPlugin extends Plugin {
 
   onunload() {
     this.unloading = true
+    this.selectionEvents.dispose()
     this.cancelConnectionRestart()
     this.settingTab?.dispose()
     this.unsubscribeActivityChange?.()
@@ -131,31 +178,64 @@ export default class YoloPlugin extends Plugin {
     const activation = this.activateViewInternal()
     this.activationPromise = activation
     try {
-      await activation
+      return await activation
     } finally {
       if (this.activationPromise === activation) this.activationPromise = null
     }
   }
 
+  private attachEditorSelection(origin: SelectionOrigin) {
+    const current = selectionOrigin(origin.view)
+    if (
+      !current ||
+      current.path !== origin.path ||
+      current.file !== origin.file ||
+      current.editor !== origin.editor
+    )
+      return
+    const snapshot = captureEditorSelection(origin.editor, origin.file)
+    if (!snapshot) return
+    const doc = origin.view.containerEl.ownerDocument
+    const existing = this.app.workspace
+      .getLeavesOfType(CHAT_VIEW_TYPE)
+      .find((leaf) => leaf.view.containerEl.ownerDocument === doc)
+    const deliver = (view: ChatView | null) => {
+      if (!view || view.containerEl.ownerDocument !== doc) {
+        new Notice(t('chat.selectionWrongWindow'))
+        return
+      }
+      view.attachSelection(snapshot)
+      view.routeSelection(origin)
+      void this.app.workspace.revealLeaf(view.leaf)
+    }
+    if (existing?.view instanceof ChatView) deliver(existing.view)
+    else void this.activateView().then(deliver)
+  }
+
   private async activateViewInternal() {
     const { workspace } = this.app
     const open = async () => {
-      if (this.unloading || !this.sessionService) return
+      if (this.unloading || !this.sessionService) return null
       let leaf = workspace.getLeavesOfType(CHAT_VIEW_TYPE)[0]
       if (!leaf) {
         leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf(true)
         await leaf.setViewState({ type: CHAT_VIEW_TYPE, active: true })
       }
       void workspace.revealLeaf(leaf)
+      return leaf.view instanceof ChatView ? leaf.view : null
     }
     if (workspace.layoutReady) {
-      await open()
+      return await open()
     } else {
       await new Promise<void>((resolve) => {
         workspace.onLayoutReady(() => {
           void open().finally(resolve)
         })
       })
+      return workspace.getLeavesOfType(CHAT_VIEW_TYPE)[0]?.view instanceof
+        ChatView
+        ? (workspace.getLeavesOfType(CHAT_VIEW_TYPE)[0].view as ChatView)
+        : null
     }
   }
 

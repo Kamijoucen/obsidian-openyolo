@@ -9,6 +9,7 @@ OpenYOLO works on **Obsidian desktop** and requires [opencode](https://opencode.
 ## What you can do
 
 - **Ask about your notes**: automatically include the current note, or attach multiple notes, external text files, and images. Pasting images is supported.
+- **Use an editor selection**: select Markdown text and choose “Attach selection to OpenYOLO draft” from the editor menu, or run “Attach editor selection to chat draft”. Each pinned excerpt keeps its original text, note path and line numbers, including unsaved edits.
 - **Read and edit notes**: ask AI to summarize content, organize information, or update notes. See its actions and file changes, and allow or reject permission requests when they appear.
 - **Follow task progress**. Read replies as they arrive, expand or collapse reasoning, and track a todo list.
 - **Browse subagents**. With OpenCode 2, choose **Open subagent session** on the task’s tool card to view live output, tool calls, and history in a read-only view. The task status updates on the same card.
@@ -19,6 +20,8 @@ OpenYOLO works on **Obsidian desktop** and requires [opencode](https://opencode.
 - **Reuse previous prompts**: press ↑ at the start of the input or ↓ at the end to recall text. The latest **32 inputs** are shared across sessions and saved locally across restarts. Editing the text resets browsing to the newest entry.
 - **Save conversations as notes**: export a conversation to Markdown in a folder of your choice, without overwriting existing notes.
 - **Make it your own**: type `/` to select commands or skills. Optionally enable and edit the note-assistant instructions in settings; enabling them writes a section to your vault's `AGENTS.md`.
+
+While the chat is open, a separate **Live selection** preview follows the active editor. Click its control to exclude or include it; remove a pinned excerpt with its remove button. The current note attachment remains independently removable. Switching notes or clearing the selection clears stale live context; pinned excerpts remain in the current draft. Nothing is sent until you submit the message. Included selections are sent to your configured provider.
 
 ## How it works
 

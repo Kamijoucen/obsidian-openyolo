@@ -600,6 +600,24 @@ button.yolo-chat-user-input-submit-button-circle.is-stop {
   white-space: nowrap;
 }
 
+.yolo-acp-selection-chip {
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: var(--size-2-1) var(--size-2-2);
+}
+
+.yolo-acp-selection-chip[data-included='false'] {
+  opacity: 0.55;
+}
+
+.yolo-acp-selection-chip__content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--size-2-1);
+}
+
 /* 附件弹层顶部的文件选择入口 */
 
 .yolo-acp-attach-actions {

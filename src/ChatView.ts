@@ -1,6 +1,11 @@
 import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
 
 import { button, icon } from './components/chat/controls'
+import type { EditorSelectionSnapshot } from './components/chat/editorSelection'
+import {
+  LiveEditorSelection,
+  type SelectionOrigin,
+} from './components/chat/liveEditorSelection'
 import { Picker } from './components/chat/selects'
 import { SessionPanel } from './components/chat/SessionPanel'
 import type { AvailabilityState } from './core/acp/service'
@@ -9,6 +14,9 @@ import YoloPlugin, { CHAT_VIEW_TYPE } from './main'
 import { YOLO_ICON_ID } from './yoloIcon'
 
 export class ChatView extends ItemView {
+  private selection?: LiveEditorSelection
+  private stopSelection?: () => void
+  private readonly pendingSelections: EditorSelectionSnapshot[] = []
   private root!: HTMLElement
   private title!: HTMLElement
   private fork!: HTMLButtonElement
@@ -36,8 +44,41 @@ export class ChatView extends ItemView {
   getIcon() {
     return YOLO_ICON_ID
   }
+  routeSelection(origin: SelectionOrigin) {
+    this.selection?.route(origin, false)
+  }
+  attachSelection(snapshot: EditorSelectionSnapshot) {
+    if (this.panel) this.panel.attachSelection(snapshot)
+    else this.pendingSelections.push(snapshot)
+  }
   async onOpen() {
     if (!this.closed) await this.onClose()
+    const { workspace } = this.app
+    const selection = new LiveEditorSelection(workspace, this)
+    this.selection = selection
+    const refs = [
+      workspace.on('active-leaf-change', (leaf) =>
+        selection.workspaceChanged(
+          leaf?.view instanceof ItemView ? leaf.view : null,
+        ),
+      ),
+      workspace.on('file-open', () => selection.workspaceChanged()),
+      workspace.on('layout-change', () => selection.workspaceChanged()),
+    ]
+    const stopMigration = this.containerEl.onWindowMigrated(() =>
+      selection.workspaceChanged(),
+    )
+    const stopEditor = this.plugin.selectionEvents.add(
+      selection,
+      () => void this.onClose(),
+    )
+    this.stopSelection = () => {
+      stopEditor()
+      for (const ref of refs) workspace.offref(ref)
+      stopMigration()
+      selection.dispose()
+    }
+    selection.workspaceChanged()
     this.closed = false
     this.contentEl.replaceChildren()
     this.contentEl.classList.add('yolo-chat-view')
@@ -236,9 +277,15 @@ export class ChatView extends ItemView {
     this.target = child ?? service.getState(id)?.sessionId ?? null
     if (this.panel?.tabId !== id) {
       this.panel?.dispose()
-      this.panel = new SessionPanel(this.root, this.plugin, id, () =>
-        this.refreshHeader(),
+      this.panel = new SessionPanel(
+        this.root,
+        this.plugin,
+        id,
+        () => this.refreshHeader(),
+        this.selection?.store,
       )
+      for (const snapshot of this.pendingSelections.splice(0))
+        this.panel.attachSelection(snapshot)
     }
     this.panel.viewChild(child)
     this.refreshHeader()
@@ -246,6 +293,9 @@ export class ChatView extends ItemView {
       if (tab.tabId !== id) void service.closeInactiveTab(tab.tabId)
   }
   async onClose() {
+    this.stopSelection?.()
+    this.stopSelection = undefined
+    this.selection = undefined
     this.closed = true
     this.sequence++
     this.contentEl.ownerDocument.defaultView?.clearTimeout(this.timer)
